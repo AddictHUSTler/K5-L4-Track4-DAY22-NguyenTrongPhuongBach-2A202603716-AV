@@ -30,5 +30,5 @@ Chạy mọi lệnh từ bên trong `av/`, trong môi trường `.venv` của la
 
 - Chép `report_template.md` thành `report.md`, trả lời sáu câu hỏi bằng số đo.
 - `python verify.py --rerun`: tất cả mục PASS.
-- Kiểm tra danh sách file theo [SUBMISSION.md](SUBMISSION.md). Không có dữ liệu VinFast hay ảnh vẽ từ đó.
+- Kiểm tra danh sách file theo [SUBMISSION.md](SUBMISSION.md). Không thêm dữ liệu VinFast hay ảnh vẽ từ đó (ảnh `guide/assets/vf-*.png` có sẵn thì giữ nguyên).
 - Bonus (nếu còn thời gian hoặc làm sau buổi): dữ liệu thật hoặc tiêu chí L-shape khác.

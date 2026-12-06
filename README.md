@@ -21,7 +21,16 @@
 | <img src="guide/assets/robot-depth.png" alt="Ảnh camera, depth thật, depth dự đoán và đám mây điểm" width="420"> | <img src="guide/assets/av-bev.png" alt="Box L-shape nhìn từ trên xuống, không lỗi và mất 75% điểm" width="420"> |
 | Ảnh → depth → đám mây điểm 3D. Depth Anything V2 Small, căn trong không gian disparity: AbsRel 0,061 | Cùng một khung: không lỗi bắt 9/9 xe, mất 75% điểm LiDAR thì còn 0/8 |
 
-Ảnh chụp từ hai công cụ mô phỏng của Track 4: trình xem robot `track4-sim-resources` và AI20K-AV-SIM (tác giả: anh Mậu Dũng). Mọi khung hình là dữ liệu tổng hợp, không có dữ liệu VinFast.
+Ảnh chụp từ hai công cụ mô phỏng của Track 4: trình xem robot `track4-sim-resources` và AI20K-AV-SIM (tác giả: anh Mậu Dũng). Hai hàng trên là dữ liệu tổng hợp, bạn dùng đúng loại này trong lab.
+
+### Dữ liệu VinFast thật (bảo mật)
+
+| Chiếu điểm LiDAR lên camera trước (cam01) | Cùng pipeline trên hai chuỗi VinFast |
+|---|---|
+| <img src="guide/assets/vf-camera.png" alt="Ảnh camera VinFast có điểm LiDAR tô màu theo độ sâu và hộp 3D dự đoán" width="420"> | <img src="guide/assets/vf-bev.png" alt="Nhìn từ trên xuống hai chuỗi VinFast: mặt đường xám, điểm vật thể xanh, hộp đỏ" width="420"> |
+| Điểm LiDAR tô theo độ sâu, hộp trắng là hộp L-shape chiếu ngược lên ảnh (TODO 7) | Chuỗi 01: 121 hộp, phần lớn là cột, tường, cây. Chuỗi 03: mặt đường dốc, RANSAC một mặt phẳng xếp nhầm cả điểm của xe gần vào mặt đường (vệt xám hình chữ nhật) |
+
+Dữ liệu chưa có nhãn nên ảnh chỉ có hộp dự đoán. Ảnh thuộc thoả thuận bảo mật của chương trình: chỉ dùng trong lab, không chia sẻ ra ngoài.
 
 ## Chọn nhánh
 
@@ -90,7 +99,7 @@ Bản đầy đủ: [quy tắc chung](RULES.md) và quy tắc riêng của nhán
 > [!IMPORTANT]
 > - **Chọn trên tập tuning, báo trên tập giữ lại.** Robot: chọn trên seed 0–4, báo seed 5–9. AV: chọn trên seed 0–2, báo seed 3–4. Chọn bằng chính tập báo cáo thì số đo lạc quan hơn thực tế.
 > - **Mọi số trong báo cáo lấy từ file kết quả do code nộp sinh ra.** Không sửa tay file kết quả, không sửa hay xoá test, không sửa `verify.py`, không đổi seed hay lưới quét bắt buộc.
-> - **Không commit file, ảnh, điểm hay nhãn VinFast, kể cả ảnh vẽ từ khung VinFast.** Bộ VinFast có điều khoản bảo mật, chỉ dùng cho học thuật trong chương trình. Báo cáo chỉ ghi số tổng hợp (precision, recall, mean IoU…).
+> - **Ảnh VinFast trong README do chương trình cung cấp theo thoả thuận bảo mật bạn đã ký:** chỉ xem trong chương trình, không chụp lại hay chia sẻ ra ngoài. Bài nộp của bạn không được thêm file, ảnh, điểm hay nhãn VinFast, kể cả ảnh tự vẽ từ khung VinFast. Bộ VinFast có điều khoản bảo mật, chỉ dùng cho học thuật trong chương trình. Báo cáo chỉ ghi số tổng hợp (precision, recall, mean IoU…).
 > - **Đọc dữ liệu thật từ đường dẫn ngoài repo** (`VF_ROOT`, `VF_LABELS`, `--kitti-root`). Không chép KITTI, ONCE hay VinFast vào repo, không xoá các dòng chặn trong `.gitignore`.
 > - Không commit token, mật khẩu hay khoá API (kể cả token Hugging Face).
 

@@ -45,7 +45,7 @@ flowchart LR
 > [!IMPORTANT]
 > - Chọn cấu hình trên seed **0–2**, báo số held-out trên seed **3–4**.
 > - Mọi số trong báo cáo lấy từ `results.json` / `results/sweep.csv` do code của bạn sinh ra. Không sửa tay file kết quả, không sửa test hay `verify.py`, không đổi seed hay lưới quét.
-> - **Không commit file, ảnh, điểm hay nhãn VinFast, kể cả ảnh vẽ từ khung VinFast.** Chỉ ghi số tổng hợp.
+> - **Ảnh VinFast trong README do chương trình cung cấp theo thoả thuận bảo mật bạn đã ký:** chỉ xem trong chương trình, không chụp lại hay chia sẻ ra ngoài. Bài nộp của bạn không được thêm file, ảnh, điểm hay nhãn VinFast, kể cả ảnh tự vẽ từ khung VinFast. Báo cáo chỉ ghi số tổng hợp.
 
 Mã lab được lấy từ AI20K-AV-SIM (tác giả: anh Mậu Dũng), MIT licence. Chi tiết các file lấy về nằm trong [NOTICE](NOTICE).
 
@@ -223,7 +223,14 @@ Chọn một trong hai:
   python run_all.py pipeline --seq "$VF_ROOT/sequence_01" --labels "$VF_LABELS/sequence_01" --frames 20
   ```
 
-  Kết quả tổng hợp ghi vào `runs/real_summary.json` (đã bị `.gitignore`). Trong báo cáo **chỉ ghi số tổng hợp** (P, R, mean IoU, FN theo giai đoạn, thời gian). Không commit file dữ liệu, điểm, nhãn, ảnh hay biểu đồ vẽ từ khung hình VinFast.
+  <p align="center">
+    <img src="../guide/assets/vf-camera.png" alt="Ảnh camera VinFast có điểm LiDAR và hộp 3D dự đoán" width="100%">
+    <img src="../guide/assets/vf-bev.png" alt="Pipeline trên hai chuỗi VinFast nhìn từ trên xuống" width="100%">
+  </p>
+
+  Pipeline mẫu chạy trên khung đầu của chuỗi 01 và 03 (chưa có nhãn, chỉ có hộp dự đoán). Chuỗi 01 cho 121 hộp, phần lớn là cột, tường, cây: precision trên dữ liệu thật sẽ thấp hơn dữ liệu tổng hợp nhiều. Chuỗi 03 có mặt đường dốc, RANSAC một mặt phẳng xếp nhầm cả điểm của xe gần vào mặt đường. Ảnh do chương trình cung cấp theo thoả thuận bảo mật, không chia sẻ ra ngoài.
+
+  Kết quả tổng hợp ghi vào `runs/real_summary.json` (đã bị `.gitignore`). Trong báo cáo **chỉ ghi số tổng hợp** (P, R, mean IoU, FN theo giai đoạn, thời gian). Không commit file dữ liệu, điểm, nhãn, ảnh hay biểu đồ bạn tự vẽ từ khung hình VinFast.
 
 - **Tiêu chí L-shape khác:** cài thêm tiêu chí `"variance"` hoặc `"area"` cho `fit_lshape` và so mean IoU với `"closeness"` trên cùng các cụm.
 

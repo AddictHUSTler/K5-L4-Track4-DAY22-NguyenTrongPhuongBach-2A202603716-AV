@@ -44,7 +44,7 @@ flowchart LR
 > [!IMPORTANT]
 > - Chọn thiết lập trên seed **0–4**, báo số cuối trên seed **5–9**.
 > - Mọi số trong báo cáo lấy từ `results.json` / `results/sweep.csv` do code của bạn sinh ra. Không sửa tay file kết quả, không sửa test hay `verify.py`, không đổi seed hay lưới quét.
-> - **Không commit file, ảnh, điểm hay nhãn VinFast, kể cả ảnh vẽ từ khung VinFast.** Chỉ ghi số tổng hợp.
+> - **Ảnh VinFast trong README do chương trình cung cấp theo thoả thuận bảo mật bạn đã ký:** chỉ xem trong chương trình, không chụp lại hay chia sẻ ra ngoài. Bài nộp của bạn không được thêm file, ảnh, điểm hay nhãn VinFast, kể cả ảnh tự vẽ từ khung VinFast. Báo cáo chỉ ghi số tổng hợp.
 
 ## Bước 0 · Cài đặt (10 phút)
 
