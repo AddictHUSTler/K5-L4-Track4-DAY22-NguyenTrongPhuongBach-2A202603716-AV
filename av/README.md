@@ -1,3 +1,17 @@
+<p align="center">
+  <img src="../guide/assets/hero.svg" alt="Nhận thức 3D từ pixel đến box · Track 4 · Day 22" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Nhánh" src="https://img.shields.io/badge/nh%C3%A1nh-AV-2e548a?style=flat-square">
+  <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-1a3355?style=flat-square">
+  <img alt="TODO" src="https://img.shields.io/badge/TODO-7-c83538?style=flat-square">
+  <img alt="Phần cứng" src="https://img.shields.io/badge/CPU-offline-2f8f5b?style=flat-square">
+  <img alt="Nguồn" src="https://img.shields.io/badge/code-AI20K--AV--SIM%20%C2%B7%20MIT-667085?style=flat-square">
+</p>
+
+<h3 align="center">Từ đám mây điểm LiDAR đến hộp xe xoay,<br><em>và biết chính xác giai đoạn nào làm hỏng kết quả.</em></h3>
+
 # Day 22 · Nhận thức 3D từ LiDAR · Nhánh xe tự hành (AV)
 
 **K5 L3L4 · Track 4 · Day 22 (08/12/2026) · Bài nộp cá nhân.** Xem [checkpoint](CHECKPOINTS.md), [quy tắc làm bài](RULES.md), [hướng dẫn nộp](SUBMISSION.md) và [rubric](RUBRIC.md).
@@ -11,6 +25,27 @@ Bạn sẽ tự viết các bước chính của một pipeline nhận thức Li
 Dữ liệu mặc định là chuỗi ONCE tổng hợp sinh bằng mã, có nhãn, **không cần tải gì và không cần mạng**. Toàn bộ `python run_all.py all` chạy khoảng 50 giây trên CPU laptop.
 
 Mở [hướng dẫn trực quan](guide/index.html) trong trình duyệt để xem hình minh hoạ, kể cả khi offline.
+
+| Chuỗi LiDAR tổng hợp có nhãn | Chiếu điểm LiDAR lên ảnh camera (TODO 7) |
+|---|---|
+| <img src="../guide/assets/avsim-data.png" alt="Trình xem AV-SIM: đám mây điểm, hộp 3D và dải ảnh camera" width="420"> | <img src="../guide/assets/avsim-camera.png" alt="Ảnh camera cam01 có điểm LiDAR và hộp chiếu lên" width="420"> |
+
+Ảnh chụp từ AI20K-AV-SIM (tác giả: anh Mậu Dũng) trên chuỗi tổng hợp kiểu ONCE, cùng loại dữ liệu bạn dùng trong lab.
+
+## Lịch 3 giờ
+
+```mermaid
+flowchart LR
+    S["0:00 Cài đặt<br/>13 test có sẵn PASS"] --> G["0:10 Trục + mặt đường<br/>TODO 1–2"]
+    G --> B["0:50 Cụm, hộp, IoU<br/>TODO 3–6"]
+    B --> A["1:40 TODO 7<br/>run_all all + select"]
+    A --> R["2:20 Báo cáo<br/>verify.py --rerun"]
+```
+
+> [!IMPORTANT]
+> - Chọn cấu hình trên seed **0–2**, báo số held-out trên seed **3–4**.
+> - Mọi số trong báo cáo lấy từ `results.json` / `results/sweep.csv` do code của bạn sinh ra. Không sửa tay file kết quả, không sửa test hay `verify.py`, không đổi seed hay lưới quét.
+> - **Không commit file, ảnh, điểm hay nhãn VinFast, kể cả ảnh vẽ từ khung VinFast.** Chỉ ghi số tổng hợp.
 
 Mã lab được lấy từ AI20K-AV-SIM (tác giả: anh Mậu Dũng), MIT licence. Chi tiết các file lấy về nằm trong [NOTICE](NOTICE).
 
@@ -88,6 +123,12 @@ python -m pytest -q tests/test_todos.py -k todo2
    Trên dữ liệu tổng hợp, mặt đường chỉ chiếm khoảng 20–25% số điểm ứng viên (phần còn lại là nhà, cột, xe). Với w = 0,22 và p = 0,99, N ≈ 430. Vì vậy lab dùng **300 vòng** thay cho 100 của AV-SIM (xem mục "Ghi chú: số vòng RANSAC" bên dưới).
 3. `pytest -k todo2` phải PASS.
 
+<p align="center">
+  <img src="../guide/assets/avsim-ground.png" alt="AV-SIM: đám mây điểm sau khi bỏ mặt đường" width="80%">
+</p>
+
+Sau khi bỏ mặt đường, chỉ còn điểm của xe, nhà, cột và cây. Ngưỡng RANSAC quá cao sẽ xoá luôn phần thấp của xe (FN `ground`), quá thấp thì mặt đường dốc còn sót lại thành cụm rác.
+
 ## Bước 2 · Gom cụm, hộp và IoU (50 phút)
 
 1. TODO 3 (`dbscan`), TODO 4 (`fit_lshape`), TODO 5 (`_clip`, `iou_bev`).
@@ -137,6 +178,12 @@ Cách đọc phân loại lỗi:
    Lệnh đọc `results/sweep.csv`, lấy cấu hình có F1 cao nhất trên seed 0–2 (F1 tính từ precision và recall trung bình) và in số đo của cấu hình đó trên seed 3–4. Bạn có thể dùng tiêu chí khác (ví dụ recall cao nhất với mean IoU ≥ 0,6), miễn là ghi rõ trong báo cáo và chỉ dùng seed 0–2 để chọn.
 
 4. Lỗi cảm biến (đã có trong `all`, chạy riêng bằng `python run_all.py faults`): nhiễu Gauss 5/10/20 cm, rơi 25/50/75% điểm, mất một cung 90°.
+
+   <p align="center">
+     <img src="../guide/assets/av-bev.png" alt="Hộp L-shape nhìn từ trên xuống: không lỗi và mất 75% điểm" width="100%">
+   </p>
+
+   Cùng một khung nhìn từ trên xuống (xanh nét đứt: nhãn, đỏ: hộp L-shape). Không lỗi: bắt 9/9 xe. Mất 75% điểm: 0/8, vì cụm còn quá ít điểm và bị bộ lọc kích thước loại. Trên toàn bộ seed của bài chấm mẫu, recall giảm từ 0,833 xuống 0,425.
 
 5. Tuỳ chọn, so sánh tách mặt đường bằng Patchwork++ (không bắt buộc, không phải TODO):
 
@@ -200,6 +247,49 @@ Phần này để đọc và thảo luận, không cần cài.
 - **Bộ phát hiện học sâu:** OpenPCDet cần CUDA, spconv và các op phải biên dịch, không hợp cho lab CPU. mmdet3d gần như không còn được bảo trì (bản cuối v1.4.0, 01/2024). Hãy thảo luận khác biệt giữa pipeline cổ điển và mô hình học sâu, không cần cài.
 - **Công cụ xem 3D tuỳ chọn:** Open3D 0.20.0 (16/09/2026, không có wheel cho Mac Intel); rerun-sdk 0.45.0 (cần Python ≥ 3.11, nên ghim phiên bản).
 - **Chưa kiểm chứng:** kết quả SOTA LiDAR năm 2026, các mô hình 3D open-vocabulary, độ trễ trên CPU của các mô hình đó, và ngưỡng IoU của KITTI. Lab không đưa ra con số nào cho các mục này.
+
+## Mở rộng: AI20K-AV-SIM làm được gì thêm
+
+Hai kịch bản dưới đây có trong AI20K-AV-SIM, không thuộc phần chấm điểm. Chúng giúp trả lời câu 6 (rủi ro còn lại khi lên xe thật).
+
+| Hai nhân chứng: ghép hai cảm biến bằng Kalman | Xe ma: camera và LiDAR bất đồng |
+|---|---|
+| <img src="../guide/assets/avsim-fusion.png" alt="AV-SIM: kịch bản Hai nhân chứng, ghép hai cảm biến bằng bộ lọc Kalman" width="420"> | <img src="../guide/assets/avsim-ghost.png" alt="AV-SIM: kịch bản Xe ma, camera thấy ô tô trên biển quảng cáo, LiDAR thấy đường trống" width="420"> |
+| Ghép hai cảm biến cho sai số 0,44 m rms, tốt hơn từng cảm biến riêng (0,72 m và 2,28 m) | Camera thấy ô tô in trên biển quảng cáo, LiDAR chỉ thấy đường trống. Cảm biến nào đúng? |
+
+<details>
+<summary><b>Lỗi thường gặp</b></summary>
+
+| Triệu chứng | Nguyên nhân | Cách gỡ |
+|---|---|---|
+| `No such file or directory: requirements.txt` | đang ở thư mục gốc repo | `cd av` trước |
+| PowerShell chặn `Activate.ps1` | chính sách chạy script của Windows | dùng `.\.venv\Scripts\python.exe` thay cho `python` |
+| `pytest: command not found` | chưa kích hoạt venv | `python -m pytest -q` |
+| Test TODO báo `NotImplementedError` | chưa làm TODO | bình thường trên starter; `tests/test_reference.py` vẫn phải PASS |
+| `ModuleNotFoundError: lidarlab` | chạy từ sai thư mục | chạy mọi lệnh trong `av/` |
+| Mặt đường lúc đúng lúc sai giữa các khung | quá ít vòng RANSAC | giữ mặc định 300 vòng (xem "Ghi chú: số vòng RANSAC") |
+| Precision rất thấp dù recall cao | nhiều FP `clutter` trên cột, tường, cây | bình thường với pipeline cổ điển; phân tích trong câu 1 |
+| `--ground patchwork` in `[skip]` | chưa cài Patchwork++ | cài `pypatchworkpp==1.4.1` hoặc bỏ qua |
+| `viewer/realdata.html` không mở được thư mục | trình duyệt không hỗ trợ chọn thư mục | dùng Chrome, Edge hoặc Firefox bản mới |
+| `verify.py` báo không khớp | sửa code nhưng chưa chạy lại | `python verify.py --rerun` |
+
+</details>
+
+## Bản đồ thư mục
+
+```text
+lidarlab/once.py        TODO 1: đổi trục ONCE → hệ xe
+lidarlab/ground.py      TODO 2: RANSAC mặt đường
+lidarlab/perception.py  TODO 3–6: DBSCAN, hộp L-shape, IoU hộp xoay, chấm điểm Hungarian
+lidarlab/project.py     TODO 7: chiếu điểm LiDAR lên ảnh camera
+lidarlab/faults.py      lỗi cảm biến: nhiễu, rơi điểm, mất cung
+lidarlab/data.py        chuỗi ONCE tổng hợp; đọc chuỗi thật từ đường dẫn ngoài repo
+run_all.py              pipeline · all · select · faults · viewer
+viewer/realdata.html    xem chuỗi LiDAR trên trình duyệt, đọc file ngay trên máy
+tests/                  test_reference.py (13 test có sẵn) · test_todos.py
+verify.py               kiểm bài trước khi nộp
+report_template.md      mẫu báo cáo 6 câu
+```
 
 ## Nguồn
 

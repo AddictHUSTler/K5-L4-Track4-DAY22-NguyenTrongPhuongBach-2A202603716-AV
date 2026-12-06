@@ -1,3 +1,17 @@
+<p align="center">
+  <img src="../guide/assets/hero.svg" alt="Nhận thức 3D từ pixel đến box · Track 4 · Day 22" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Nhánh" src="https://img.shields.io/badge/nh%C3%A1nh-Robot-2e548a?style=flat-square">
+  <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-1a3355?style=flat-square">
+  <img alt="TODO" src="https://img.shields.io/badge/TODO-7-c83538?style=flat-square">
+  <img alt="Phần cứng" src="https://img.shields.io/badge/CPU-offline-2f8f5b?style=flat-square">
+  <img alt="Track" src="https://img.shields.io/badge/AI20K-Track%204%20%C2%B7%20Day%2022-667085?style=flat-square">
+</p>
+
+<h3 align="center">Từ ảnh camera đầu robot đến đám mây điểm,<br><em>từ khung LiDAR đến box có chấm điểm.</em></h3>
+
 # Day 22 · Nhánh Robot · Nhận thức 3D: depth từ camera và LiDAR
 
 **K5 L3L4 · Track 4 · Day 22 · Bài nộp cá nhân.** Giảng viên: anh Tín. Xem [checkpoint](CHECKPOINTS.md), [quy tắc làm bài](RULES.md), [hướng dẫn nộp](SUBMISSION.md) và [rubric](RUBRIC.md).
@@ -9,6 +23,28 @@ Mọi thứ chạy trên CPU, không cần GPU và không cần tải dữ liệ
 Repo Day 22 có hai nhánh, bạn chọn một: nhánh robot (thư mục `robot/`, tài liệu này) hoặc nhánh xe tự hành (thư mục `av/`). **Mọi lệnh dưới đây chạy từ bên trong thư mục `robot/`** (`cd robot` trước). Venv `.venv` cũng tạo trong `robot/`.
 
 Mở [hướng dẫn tương tác](guide/index.html) trong trình duyệt để xem hình minh họa và sao chép lệnh, kể cả khi offline.
+
+| Robot Unitree G1 trong phòng MuJoCo | Tay Panda và các khối trên bàn |
+|---|---|
+| <img src="../guide/assets/sim-g1.png" alt="Robot G1 đứng trong phòng MuJoCo" width="420"> | <img src="../guide/assets/sim-panda.png" alt="Tay Panda cạnh rổ và các khối màu" width="420"> |
+
+Ảnh chụp từ trình xem của repo mô phỏng robot `track4-sim-resources` (Track 4). Camera trong lab đặt ở độ cao đầu robot G1. Cảnh camera của lab là bản dựng sẵn cùng kiểu, để chạy được ngay không cần tải mô hình robot.
+
+## Lịch 3 giờ
+
+```mermaid
+flowchart LR
+    S["0:00 Cài đặt<br/>5 test có sẵn PASS"] --> C["0:10 Camera<br/>TODO 1–2"]
+    C --> D["0:40 Chấm depth<br/>TODO 3–4"]
+    D --> L["1:15 LiDAR<br/>TODO 5–7"]
+    L --> W["2:00 Quét tham số<br/>chọn seed 0–4, báo 5–9"]
+    W --> R["2:30 Báo cáo<br/>verify.py --rerun"]
+```
+
+> [!IMPORTANT]
+> - Chọn thiết lập trên seed **0–4**, báo số cuối trên seed **5–9**.
+> - Mọi số trong báo cáo lấy từ `results.json` / `results/sweep.csv` do code của bạn sinh ra. Không sửa tay file kết quả, không sửa test hay `verify.py`, không đổi seed hay lưới quét.
+> - **Không commit file, ảnh, điểm hay nhãn VinFast, kể cả ảnh vẽ từ khung VinFast.** Chỉ ghi số tổng hợp.
 
 ## Bước 0 · Cài đặt (10 phút)
 
@@ -59,6 +95,12 @@ python run_all.py depth --seed 0    # in số pixel hợp lệ và sai số roun
 
 Sai số round-trip là sai lệch lớn nhất khi chiếu ngược rồi chiếu xuôi. Kết quả đúng là `0` hoặc rất gần `0`.
 
+<p align="center">
+  <img src="../guide/assets/robot-depth.png" alt="Ảnh camera MuJoCo, depth thật, depth dự đoán đã căn và đám mây điểm back-project" width="100%">
+</p>
+
+Từ trái qua phải: ảnh camera đầu robot, depth thật, depth của Depth Anything V2 Small sau khi căn trong không gian disparity (AbsRel 0,061), và đám mây điểm sau TODO 1. Bước 2 giải thích vì sao phải căn trong disparity.
+
 ## Bước 2 · Chấm depth và căn chỉnh tỉ lệ (35 phút)
 
 File `perc3d/metrics.py`.
@@ -106,6 +148,12 @@ Ngoài precision và recall, khung tổng hợp có nhãn từng điểm nên `r
 - `ground_recall`: tỉ lệ điểm mặt đường thật được gán là mặt đường.
 - `object_points_lost`: tỉ lệ điểm của ô tô và người bị gán nhầm là mặt đường, tức bị xóa trước khi gom cụm.
 - `low_obstacle_points_lost`: như trên, cho chướng ngại thấp. Robot hay xe vẫn phải tránh các vật này dù chúng không có box nhãn.
+
+<p align="center">
+  <img src="../guide/assets/robot-lidar.png" alt="Khung LiDAR tổng hợp seed 5 và kết quả tách mặt đường, gom cụm, box" width="100%">
+</p>
+
+Seed 5 với `threshold 0.2`, `eps 0.8`: P 0,39, R 0,88, F1 0,54. Recall cao nhưng precision thấp vì cột, tường và chướng ngại thấp cũng thành box (false positive), còn box thẳng trục ôm ô tô xoay có IoU thấp. Thiết lập mặc định (0.15 / 0.6) chỉ đạt F1 0,312 trên seed 5–9, nên Bước 4 mới cần quét tham số. Nhưng F1 cao nhất chưa chắc là lựa chọn tốt: xem thêm `low_obstacle_points_lost`.
 
 ## Bước 4 · Quét tham số và chọn thiết lập (30 phút)
 
@@ -171,6 +219,41 @@ Phần này để đọc, không phải cài. Thông tin tổng hợp ngày 06/1
 - **Giới hạn giấy phép và nền tảng.** MoGe-3 chưa hỗ trợ macOS. UniDepth v2 và VGGT dùng giấy phép CC-BY-NC (không thương mại). Depth Pro có giấy phép chỉ cho nghiên cứu. Đọc giấy phép trước khi dùng trong dự án.
 - **Tách mặt đường.** Patchwork++ (`pypatchworkpp`, BSD-2) có wheel cho macOS arm64, Windows và Linux, Python 3.8–3.13. Lab có tùy chọn `--ground patchwork` để so với RANSAC.
 - **Detector 3D học sâu.** OpenPCDet cần CUDA và `spconv`. mmdetection3d không còn được bảo trì tích cực từ 2024. Lab không cài các bộ này. Pipeline RANSAC + DBSCAN ở đây là baseline để hiểu vì sao detector học sâu cần thiết: box xoay, tách vật dính nhau và phân loại.
+
+<details>
+<summary><b>Lỗi thường gặp</b></summary>
+
+| Triệu chứng | Nguyên nhân | Cách gỡ |
+|---|---|---|
+| `No such file or directory: requirements.txt` | đang ở thư mục gốc repo | `cd robot` trước |
+| PowerShell chặn `Activate.ps1` | chính sách chạy script của Windows | dùng `.\.venv\Scripts\python.exe` thay cho `python` |
+| 8 test báo `NotImplementedError` | chưa làm TODO | bình thường trên starter |
+| `ModuleNotFoundError: perc3d` | chạy từ sai thư mục | chạy mọi lệnh trong `robot/` |
+| Round-trip khác `0` | TODO 2 giữ điểm xa thay vì gần, hoặc làm tròn sai | z-buffer giữ `z` nhỏ nhất, `u = round(fx·x/z + cx)` |
+| `lsq_disparity` không tốt hơn `median` | TODO 4 khớp trên depth thay vì `1/gt` | `space='disparity'`: khớp `s·pred + t ≈ 1/gt` rồi trả `1/(s·pred + t)` |
+| RANSAC cho kết quả khác test | không dùng đúng `np.random.default_rng(seed)` | tạo rng một lần, rút 3 điểm mỗi vòng |
+| `verify.py` báo không khớp | sửa code nhưng chưa chạy lại | `python verify.py --rerun` |
+| `--predictor hf` báo thiếu `torch` | chưa cài gói bonus | `python -m pip install torch transformers` |
+
+</details>
+
+## Bản đồ thư mục
+
+```text
+perc3d/camera.py     TODO 1–2: back-project, chiếu z-buffer, render cảnh MuJoCo
+perc3d/metrics.py    TODO 3–4: chấm depth kiểu KITTI, căn scale/shift
+perc3d/lidar.py      TODO 5–7: RANSAC mặt đường, box từ cụm, chấm box BEV (dbscan, bev_iou, match có sẵn)
+perc3d/data.py       sinh khung LiDAR tổng hợp có nhãn theo seed; đọc KITTI / VinFast từ đường dẫn ngoài repo
+perc3d/predict.py    predictor giả lập (noisy, relative) và Depth Anything V2 (bonus)
+run_all.py           depth · ground · sweep · all
+tests/test_todos.py  test của bạn: python tests/test_todos.py
+verify.py            kiểm bài trước khi nộp
+report_template.md   mẫu báo cáo 5 câu
+```
+
+## Ghi công
+
+Cảnh MuJoCo, camera đầu robot G1 và khung LiDAR tổng hợp lấy từ repo mô phỏng robot `track4-sim-resources` của Track 4. Giao thức chấm depth theo KITTI. Mô hình bonus Depth Anything V2 Small (Apache-2.0).
 
 ## Nộp bài
 
