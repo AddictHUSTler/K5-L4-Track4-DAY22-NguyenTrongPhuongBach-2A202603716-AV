@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 22 · Nhận thức 3D · Chọn nhánh</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; color: #1d232a; }
+  h1 { font-size: 1.6rem; margin-bottom: .2rem; }
+  .sub { color: #5b6672; margin-top: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  a.card { display: block; border: 1px solid #d5dbe1; border-radius: 10px; padding: 1rem 1.2rem; text-decoration: none; color: inherit; }
+  a.card:hover { border-color: #2f6fd0; background: #f5f8fd; }
+  .card h2 { margin: .2rem 0 .5rem; font-size: 1.2rem; color: #2f6fd0; }
+  .card ul { padding-left: 1.1rem; margin: .4rem 0 0; }
+  .note { margin-top: 1.5rem; font-size: .92rem; color: #5b6672; }
+</style>
+</head>
+<body>
+<h1>Day 22 · Nhận thức 3D</h1>
+<p class="sub">K5 L3L4 · Track 4 · 08/12/2026 · Chọn <b>một</b> nhánh và làm hết nhánh đó.</p>
+<div class="grid">
+  <a class="card" href="../robot/guide/index.html">
+    <h2>Nhánh Robot →</h2>
+    <p>Depth từ camera đầu robot trong cảnh MuJoCo, rồi LiDAR.</p>
+    <ul><li>Back-project, chiếu z-buffer</li><li>AbsRel, căn scale/shift</li><li>RANSAC mặt đất, DBSCAN, chấm box</li></ul>
+  </a>
+  <a class="card" href="../av/guide/index.html">
+    <h2>Nhánh xe tự hành (AV) →</h2>
+    <p>Pipeline LiDAR cổ điển trên chuỗi ONCE tổng hợp.</p>
+    <ul><li>Đổi trục cảm biến → xe</li><li>RANSAC, grid/DBSCAN, L-shape</li><li>IoU hộp xoay, Hungarian, lỗi cảm biến</li></ul>
+  </a>
+</div>
+<p class="note">Cả hai nhánh chạy offline trên CPU, không cần tải dữ liệu. Mã nhánh AV lấy từ AI20K-AV-SIM (tác giả: anh Mậu Dũng), MIT licence. Mã nhánh Robot lấy từ repo mô phỏng robot <code>track4-sim-resources</code> của Track 4.</p>
+</body>
+</html>

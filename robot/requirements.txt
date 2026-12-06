@@ -1,0 +1,10 @@
+mujoco>=3.2
+numpy>=1.26
+scipy>=1.11
+pillow>=10
+pytest>=8
+# Optional, only for the bonus (downloads ~100 MB of weights on first use):
+# torch>=2.3
+# transformers>=4.45
+# Optional ground-segmentation comparison (--ground patchwork):
+# pypatchworkpp>=1.4

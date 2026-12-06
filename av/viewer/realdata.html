@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>av-sim: your own driving data</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #04060c; color: #eaf0fb; font-family: system-ui, sans-serif; }
+  #sim { position: fixed; inset: 0; }
+  .start { position: fixed; z-index: 100; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100% - 32px)); padding: 22px 24px; border-radius: 18px; background: rgba(11, 16, 28, 0.92); border: 1px solid rgba(166, 190, 235, 0.2); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); pointer-events: none; }
+  .start button { pointer-events: auto; }
+  .start h1 { margin: 0 0 8px; font-size: 22px; font-weight: 650; }
+  .start p { margin: 0 0 12px; color: #a6b3cb; line-height: 1.5; font-size: 14px; }
+  .start code { color: #c4d6ff; }
+  .start button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 12px; border: 0; background: #c4d6ff; color: #04060c; cursor: pointer; }
+  .start small { display: block; margin-top: 12px; color: #a6b3cb; }
+</style>
+</head>
+<body>
+<div id="sim"></div>
+<div class="start" id="start">
+  <h1 data-i18n="title"></h1>
+  <p data-i18n="intro"></p>
+  <p><button id="pick" data-i18n="pick"></button></p>
+  <small data-i18n="privacy"></small>
+  <input id="dir" type="file" webkitdirectory directory multiple hidden>
+</div>
+<script src="./av-sim.embed.js"></script>
+<script>
+  const TEXT = {
+    en: {
+      title: 'Open a folder of driving data',
+      intro: 'Pick a ONCE-style sequence (<code>calib.json</code>, <code>lidar/</code>, <code>cameras/</code>, labels) or a folder that holds several <code>sequence_*</code> folders. You can also drop the folder anywhere on the page.',
+      pick: 'Choose a folder',
+      privacy: 'Everything runs in this browser; no file is uploaded. If the data comes from a public dataset, follow that dataset\'s own terms.',
+    },
+    vi: {
+      title: 'Mở một thư mục dữ liệu lái xe',
+      intro: 'Chọn một sequence kiểu ONCE (<code>calib.json</code>, <code>lidar/</code>, <code>cameras/</code>, nhãn) hoặc một thư mục chứa nhiều thư mục <code>sequence_*</code>. Bạn cũng có thể thả thư mục vào bất kỳ đâu trên trang.',
+      pick: 'Chọn thư mục',
+      privacy: 'Mọi thứ chạy trong trình duyệt này; không tệp nào bị tải lên. Nếu dữ liệu từ một bộ dữ liệu công khai, hãy tuân theo điều khoản của bộ dữ liệu đó.',
+    },
+  };
+  const q = new URLSearchParams(location.search);
+  const sim = AVSim.mount('#sim', { scenario: 'fusion', theme: q.get('theme') || 'dark', lang: q.get('lang') || undefined });
+  const localize = () => {
+    document.documentElement.lang = sim.lang;
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.innerHTML = (TEXT[sim.lang] ?? TEXT.en)[el.dataset.i18n]; });
+  };
+  localize();
+  sim.on('lang', localize);
+  const start = document.getElementById('start');
+  const dir = document.getElementById('dir');
+  document.getElementById('pick').onclick = () => dir.click();
+  dir.onchange = () => { if (dir.files.length) sim.openData([...dir.files]).catch((e) => alert(e.message)); };
+  sim.on('data', (d) => { start.hidden = true; console.log('opened', d.sequence, d.frames, 'frames'); });
+  window.sim = sim;
+</script>
+</body>
+</html>

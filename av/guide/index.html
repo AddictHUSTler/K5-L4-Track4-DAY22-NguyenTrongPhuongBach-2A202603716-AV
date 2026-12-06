@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 22 · Nhận thức 3D từ LiDAR · Nhánh AV</title>
+<style>
+  :root { --fg:#1d232b; --muted:#5b6672; --line:#d5dbe1; --bg:#ffffff; --soft:#f3f6f9; --acc:#1f6feb; --warn:#b4540a; --ok:#1a7f37; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e6edf3; --muted:#9aa6b2; --line:#30363d; --bg:#0d1117; --soft:#161b22; --acc:#58a6ff; --warn:#e3a14f; --ok:#56d364; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.25rem; margin: 40px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 20px 0 6px; }
+  p.sub { color: var(--muted); margin-top: 0; }
+  nav { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 16px 0; }
+  nav a { color: var(--acc); text-decoration: none; margin-right: 14px; white-space: nowrap; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: .95rem; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; position: relative; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; }
+  button.copy { position: absolute; top: 6px; right: 6px; font-size: .75rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); cursor: pointer; }
+  .note { border-left: 4px solid var(--warn); background: var(--soft); padding: 8px 12px; margin: 12px 0; }
+  .ok { border-left-color: var(--ok); }
+  figure { margin: 14px 0; }
+  figcaption { color: var(--muted); font-size: .9rem; }
+  svg { max-width: 100%; height: auto; display: block; }
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .muted { fill: var(--muted); }
+  svg .box { fill: var(--soft); stroke: var(--line); }
+  svg .acc { stroke: var(--acc); fill: none; stroke-width: 2; }
+  svg .accf { fill: var(--acc); }
+  svg .warn { stroke: var(--warn); fill: none; stroke-width: 2; }
+  svg .warnf { fill: var(--warn); }
+  svg .okf { fill: var(--ok); }
+  svg .ln { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+  footer { margin-top: 48px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Day 22 · Nhận thức 3D từ LiDAR · Nhánh xe tự hành</h1>
+<p class="sub">K5 L3L4 · Track 4 · 08/12/2026 · giảng viên anh Tín · bài cá nhân, khoảng 3 giờ trên lớp, hạn 23:59 (UTC+7)</p>
+
+<nav>
+  <a href="#pipeline">Pipeline</a><a href="#truc">Trục toạ độ</a><a href="#ransac">RANSAC</a><a href="#cum">Gom cụm</a>
+  <a href="#lshape">L-shape</a><a href="#iou">IoU</a><a href="#cham">Chấm điểm</a><a href="#lam">Các bước</a><a href="#bao-cao">Báo cáo</a><a href="#moi">Công nghệ mới</a>
+</nav>
+
+<p>Trang này giải thích các khái niệm của lab và tóm tắt các bước. Lệnh đầy đủ nằm trong <code>README.md</code>. Mọi lệnh chạy từ bên trong thư mục <code>av/</code>. Dữ liệu mặc định là chuỗi ONCE tổng hợp, không cần tải gì.</p>
+
+<h2 id="pipeline">1 · Pipeline cổ điển</h2>
+<figure>
+<svg viewBox="0 0 900 120" role="img" aria-label="Sơ đồ pipeline">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="accf"/></marker></defs>
+  <g>
+    <rect class="box" x="5" y="30" width="100" height="56" rx="6"/><text x="55" y="55" text-anchor="middle">Điểm LiDAR</text><text x="55" y="73" text-anchor="middle" class="muted">trục xe (TODO 1)</text>
+    <rect class="box" x="130" y="30" width="95" height="56" rx="6"/><text x="177" y="55" text-anchor="middle">Cắt vùng</text><text x="177" y="73" text-anchor="middle" class="muted">50 m, bỏ thân xe</text>
+    <rect class="box" x="250" y="30" width="105" height="56" rx="6"/><text x="302" y="55" text-anchor="middle">Mặt đường</text><text x="302" y="73" text-anchor="middle" class="muted">RANSAC (TODO 2)</text>
+    <rect class="box" x="380" y="30" width="95" height="56" rx="6"/><text x="427" y="55" text-anchor="middle">Lọc độ cao</text><text x="427" y="73" text-anchor="middle" class="muted">0,25–3,5 m</text>
+    <rect class="box" x="500" y="30" width="110" height="56" rx="6"/><text x="555" y="55" text-anchor="middle">Gom cụm</text><text x="555" y="73" text-anchor="middle" class="muted">grid / DBSCAN (3)</text>
+    <rect class="box" x="635" y="30" width="110" height="56" rx="6"/><text x="690" y="55" text-anchor="middle">Hộp L-shape</text><text x="690" y="73" text-anchor="middle" class="muted">TODO 4, lọc cỡ</text>
+    <rect class="box" x="770" y="30" width="125" height="56" rx="6"/><text x="832" y="55" text-anchor="middle">So với nhãn</text><text x="832" y="73" text-anchor="middle" class="muted">IoU, Hungarian (5, 6)</text>
+    <path class="acc" marker-end="url(#ar)" d="M105,58 H128"/><path class="acc" marker-end="url(#ar)" d="M225,58 H248"/>
+    <path class="acc" marker-end="url(#ar)" d="M355,58 H378"/><path class="acc" marker-end="url(#ar)" d="M475,58 H498"/>
+    <path class="acc" marker-end="url(#ar)" d="M610,58 H633"/><path class="acc" marker-end="url(#ar)" d="M745,58 H768"/>
+  </g>
+</svg>
+<figcaption>Mỗi khối là một giai đoạn. Khi một vật có nhãn bị bỏ sót, lab ghi lại giai đoạn làm mất nó (FN theo giai đoạn). TODO 7 (chiếu điểm vào ảnh camera) nằm ngoài luồng chính.</figcaption>
+</figure>
+
+<h2 id="truc">2 · Trục cảm biến và trục xe (TODO 1)</h2>
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-label="Trục cảm biến ONCE và trục xe">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="accf"/></marker>
+  <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="warnf"/></marker></defs>
+  <text x="150" y="20" text-anchor="middle">Trục cảm biến ONCE (nhìn từ trên)</text>
+  <rect x="125" y="95" width="50" height="80" rx="8" class="box"/><text x="150" y="110" text-anchor="middle" class="muted">đầu xe</text>
+  <path class="warn" marker-end="url(#ar3)" d="M150,140 H60"/><text x="45" y="135" class="warnf">x</text><text x="40" y="160" class="muted">trái</text>
+  <path class="warn" marker-end="url(#ar3)" d="M150,140 V215"/><text x="158" y="215" class="warnf">y</text><text x="175" y="215" class="muted">sau</text>
+  <text x="470" y="20" text-anchor="middle">Trục xe</text>
+  <rect x="445" y="95" width="50" height="80" rx="8" class="box"/><text x="470" y="110" text-anchor="middle" class="muted">đầu xe</text>
+  <path class="acc" marker-end="url(#ar2)" d="M470,140 V45"/><text x="478" y="50" class="accf">x</text><text x="495" y="50" class="muted">trước</text>
+  <path class="acc" marker-end="url(#ar2)" d="M470,140 H380"/><text x="365" y="135" class="accf">y</text><text x="360" y="160" class="muted">trái</text>
+  <text x="320" y="200" text-anchor="middle">quay π/2 quanh z: x' = −y, y' = x, yaw' = wrap(yaw + π/2)</text>
+</svg>
+<figcaption>Ví dụ: điểm cảm biến (0, −10, 1), tức 10 m phía trước, thành (10, 0, 1) trong trục xe. Gói yaw về (−π, π] để so góc không bị lệch 2π.</figcaption>
+</figure>
+
+<h2 id="ransac">3 · Tách mặt đường bằng RANSAC (TODO 2)</h2>
+<p>Lặp N lần: lấy ngẫu nhiên 3 điểm, dựng mặt phẳng, đếm số điểm cách mặt phẳng dưới <code>dist</code> (inlier). Giữ mặt phẳng có nhiều inlier nhất và gần nằm ngang (thành phần z của pháp tuyến ≥ 0,95). Cuối cùng khớp lại bằng bình phương tối thiểu trên các inlier. Nếu không tìm được mặt phẳng đủ ngang, dùng mặt phẳng ngang đặt ở phân vị 5% độ cao z của các điểm ứng viên.</p>
+<figure>
+<svg viewBox="0 0 640 200" role="img" aria-label="RANSAC: mặt phẳng và dải inlier">
+  <rect x="40" y="110" width="560" height="30" fill="var(--acc)" opacity=".15"/>
+  <line x1="40" y1="125" x2="600" y2="125" class="acc"/>
+  <text x="604" y="129" class="muted">mặt đường</text>
+  <text x="44" y="104" class="muted">dải ±dist</text>
+  <g class="accf">
+    <circle cx="70" cy="122" r="3"/><circle cx="110" cy="128" r="3"/><circle cx="150" cy="120" r="3"/><circle cx="190" cy="130" r="3"/>
+    <circle cx="240" cy="124" r="3"/><circle cx="290" cy="127" r="3"/><circle cx="340" cy="121" r="3"/><circle cx="520" cy="129" r="3"/><circle cx="560" cy="123" r="3"/>
+  </g>
+  <g class="warnf">
+    <circle cx="400" cy="90" r="3"/><circle cx="410" cy="70" r="3"/><circle cx="420" cy="80" r="3"/><circle cx="430" cy="60" r="3"/><circle cx="445" cy="85" r="3"/>
+    <circle cx="210" cy="40" r="3"/><circle cx="212" cy="55" r="3"/><circle cx="214" cy="70" r="3"/><circle cx="216" cy="90" r="3"/>
+  </g>
+  <text x="400" y="50" class="warnf">xe (không phải inlier)</text><text x="225" y="40" class="warnf">cột</text>
+  <text x="320" y="180" text-anchor="middle">N = log(1 − p) / log(1 − w³) · w ≈ 0,22, p = 0,99 → N ≈ 430</text>
+</svg>
+<figcaption>Mặt đường chỉ chiếm khoảng 20–25% điểm ứng viên trên dữ liệu tổng hợp, nên lab dùng 300 vòng thay cho 100 của AV-SIM. Khi thử trên 60 khung hình: 100 vòng sai 1/60 khung, 300 vòng sai 0/60.</figcaption>
+</figure>
+
+<h2 id="cum">4 · Gom cụm trên BEV (TODO 3)</h2>
+<p>Sau khi bỏ mặt đường và lọc độ cao, các điểm còn lại được chiếu xuống mặt phẳng nhìn từ trên (BEV, bỏ z).</p>
+<table>
+<tr><th></th><th>Grid (có sẵn)</th><th>DBSCAN (TODO 3)</th></tr>
+<tr><td>Ý tưởng</td><td>Chia BEV thành ô cạnh <code>cell</code>; nối các ô có điểm nằm kề nhau (union-find)</td><td>Điểm lõi có ít nhất <code>min_pts</code> hàng xóm trong bán kính <code>eps</code>; cụm = các điểm lõi nối nhau và điểm biên của chúng</td></tr>
+<tr><td>Khoảng cách nhỏ</td><td colspan="2">Một xe bị tách thành nhiều mảnh: nhiều FP <code>near_object</code>, mean IoU thấp</td></tr>
+<tr><td>Khoảng cách lớn</td><td colspan="2">Hai vật gần nhau bị gộp: FN <code>box_or_merge</code>, recall giảm</td></tr>
+</table>
+
+<h2 id="lshape">5 · Hộp L-shape (TODO 4)</h2>
+<figure>
+<svg viewBox="0 0 640 200" role="img" aria-label="L-shape và AABB">
+  <g transform="translate(160,100) rotate(-30)">
+    <rect x="-70" y="-30" width="140" height="60" class="acc"/>
+  </g>
+  <rect x="90" y="38" width="140" height="124" class="warn" stroke-dasharray="6 4"/>
+  <g class="accf">
+    <circle cx="105" cy="120" r="3"/><circle cx="120" cy="128" r="3"/><circle cx="135" cy="137" r="3"/><circle cx="150" cy="146" r="3"/><circle cx="165" cy="154" r="3"/>
+    <circle cx="180" cy="148" r="3"/><circle cx="192" cy="128" r="3"/><circle cx="204" cy="108" r="3"/><circle cx="215" cy="90" r="3"/>
+  </g>
+  <text x="260" y="80">Xanh: hộp L-shape theo hướng xe</text>
+  <text x="260" y="104" class="warnf">Cam đứt: hộp thẳng trục (AABB)</text>
+  <text x="260" y="134" class="muted">LiDAR chỉ thấy hai mặt của xe (chữ L).</text>
+  <text x="260" y="154" class="muted">Quét góc θ trong [0, π/2), chiếu điểm lên hai trục,</text>
+  <text x="260" y="174" class="muted">chọn θ cho điểm "closeness" cao nhất.</text>
+</svg>
+<figcaption>Khi xe chạy chéo, AABB to hơn xe thật nên IoU thấp. Khi cụm quá ít điểm hoặc chỉ thấy một mặt, L-shape không có lợi thế.</figcaption>
+</figure>
+
+<h2 id="iou">6 · IoU hộp xoay (TODO 5)</h2>
+<p>IoU = diện tích giao / diện tích hợp. Với hai hộp xoay, phần giao là một đa giác lồi: cắt hộp A lần lượt bằng từng cạnh của hộp B (Sutherland-Hodgman), rồi tính diện tích bằng công thức shoelace.</p>
+
+<h2 id="cham">7 · Chấm điểm (TODO 6)</h2>
+<ul>
+  <li>Chỉ tính nhãn có ít nhất 5 điểm LiDAR bên trong và nằm trong 50 m.</li>
+  <li>Ghép phát hiện với nhãn bằng thuật toán Hungarian theo khoảng cách tâm trên BEV. Cặp xa hơn <code>max_dist</code> (mặc định 2 m) không được tính.</li>
+  <li>TP = số cặp hợp lệ, FP = phát hiện thừa, FN = nhãn bị bỏ sót. Precision = TP / (TP + FP), recall = TP / (TP + FN), mean IoU = trung bình IoU của các cặp TP.</li>
+  <li>Lab báo thêm recall ở 0,5 / 1 / 2 / 4 m, theo quy ước khoảng cách tâm của nuScenes.</li>
+</ul>
+<div class="note">Trên dữ liệu tổng hợp, cột và tường không có nhãn nên tạo rất nhiều FP <code>clutter</code>. Precision thấp (dưới 0,1) là bình thường. Hãy giải thích nó trong báo cáo thay vì cố làm nó cao lên bằng cách sửa bộ chấm.</div>
+
+<h2 id="lam">8 · Các bước làm bài</h2>
+<h3>Cài đặt (trong <code>av/</code>)</h3>
+<pre><code>python3 -m venv .venv
+source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pytest -q tests/test_reference.py</code></pre>
+<h3>Làm TODO và kiểm tra từng phần</h3>
+<pre><code>python -m pytest -q tests/test_todos.py -k todo1
+python -m pytest -q tests/test_todos.py -k todo2
+python run_all.py pipeline --seed 0 --setting easy</code></pre>
+<h3>Thí nghiệm và chọn cấu hình</h3>
+<pre><code>python -m pytest -q
+python run_all.py all        # khoảng 1 phút: results.json + results/sweep.csv
+python run_all.py select     # chọn trên seed 0–2, in số đo trên seed 3–4
+python run_all.py viewer     # tuỳ chọn: mở viewer/realdata.html và chọn thư mục vừa in</code></pre>
+<h3>Trước khi nộp</h3>
+<pre><code>python verify.py --rerun</code></pre>
+<div class="note ok">Quy tắc chọn: chỉ dùng seed 0–2 để chọn cấu hình, báo cáo số đo trên seed 3–4. Chọn bằng seed 3–4 mà không nói rõ thì điểm bị giới hạn ở 60.</div>
+
+<h2 id="bao-cao">9 · Câu hỏi báo cáo</h2>
+<ol>
+  <li>Giai đoạn nào gây nhiều lỗi nhất (FN theo giai đoạn, FP theo loại)? Vì sao precision thấp?</li>
+  <li>Ngưỡng mặt đường và khoảng cách gom cụm ảnh hưởng thế nào (sweep)?</li>
+  <li>Grid hay DBSCAN: tốc độ và chất lượng?</li>
+  <li>L-shape hay AABB: mean IoU ở easy và hard?</li>
+  <li>Lỗi cảm biến nào (hoặc dữ liệu thật) làm recall giảm mạnh nhất?</li>
+  <li>Đề xuất cấu hình (chọn trên seed 0–2, số đo trên seed 3–4) và một rủi ro còn lại.</li>
+</ol>
+<div class="note">Dữ liệu VinFast thuộc NDA. Không commit file, điểm, nhãn, ảnh hay biểu đồ vẽ từ khung hình VinFast. Chỉ ghi số tổng hợp trong báo cáo.</div>
+
+<h2 id="moi">10 · Công nghệ mới (12/2026)</h2>
+<ul>
+  <li><b>Patchwork++</b> (<code>pypatchworkpp</code> 1.4.1, BSD-2): tách mặt đường theo nhiều vùng, chịu dốc tốt hơn một mặt phẳng RANSAC. Có wheel Python 3.8–3.13 cho mac arm64, Windows, Linux. Thử bằng <code>python run_all.py pipeline --ground patchwork --key pipeline_patchwork</code>.</li>
+  <li><b>nuScenes</b>: ghép theo khoảng cách tâm 0,5 / 1 / 2 / 4 m, giới hạn 50 m cho ô tô.</li>
+  <li><b>Học sâu</b>: OpenPCDet cần CUDA và spconv; mmdet3d gần như ngừng bảo trì (bản cuối v1.4.0, 01/2024). Chỉ thảo luận, không cài trong lab.</li>
+  <li><b>Xem 3D tuỳ chọn</b>: Open3D 0.20.0 (không có wheel Mac Intel), rerun-sdk 0.45.0 (cần Python ≥ 3.11).</li>
+  <li><b>Chưa kiểm chứng</b>: SOTA LiDAR 2026, mô hình 3D open-vocabulary, độ trễ CPU của chúng, ngưỡng IoU KITTI. Lab không đưa số cho các mục này.</li>
+</ul>
+
+<footer>
+Mã lab và trình xem lấy từ AI20K-AV-SIM (tác giả: anh Mậu Dũng), MIT licence, "Copyright (c) 2026 av-sim contributors". Xem <code>LICENSE</code> và <code>NOTICE</code>. Tài liệu hỗ trợ học tập của Track 4: các ngưỡng là khuyến nghị cho buổi lab, không phải yêu cầu đánh giá chính thức.
+</footer>
+</main>
+<script>
+  document.querySelectorAll("pre").forEach(function (pre) {
+    var b = document.createElement("button");
+    b.className = "copy"; b.type = "button"; b.textContent = "Sao chép";
+    b.addEventListener("click", function () {
+      var t = pre.querySelector("code").innerText;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(
+        function () { b.textContent = "Đã chép"; setTimeout(function () { b.textContent = "Sao chép"; }, 1200); },
+        function () { b.textContent = "Chọn và chép tay"; });
+    });
+    pre.appendChild(b);
+  });
+</script>
+</body>
+</html>

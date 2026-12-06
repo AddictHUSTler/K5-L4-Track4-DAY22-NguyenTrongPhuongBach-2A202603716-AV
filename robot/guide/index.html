@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 22 · Nhánh Robot · Nhận thức 3D</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--muted:#5f5f5a;--card:#fff;--line:#deddd6;--accent:#1f6feb;--ok:#1a7f37;--warn:#b35900;--code:#f2f1ec}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#ecebe6;--muted:#a3a29b;--card:#1e1e1c;--line:#34332f;--accent:#58a6ff;--ok:#3fb950;--warn:#e3a35a;--code:#262623}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:880px;margin:0 auto;padding:28px 20px 60px}h1{font-size:1.7rem;margin:.2em 0}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.2em}
+.meta{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:14px 0}
+pre{background:var(--code);border-radius:8px;padding:10px 12px;overflow:auto;position:relative;margin:8px 0}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+button.copy{position:absolute;top:6px;right:6px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;font-size:.8em;cursor:pointer;padding:2px 8px}
+table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}th{color:var(--muted);font-weight:600}
+.tag{display:inline-block;border-radius:999px;padding:0 9px;font-size:.82em;border:1px solid var(--line)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+svg{max-width:100%;height:auto;display:block;margin:10px auto}svg text{fill:var(--fg);font:13px system-ui,sans-serif}svg .m{fill:var(--muted)}
+.stroke{stroke:var(--fg)}.acc{stroke:var(--accent)}.accf{fill:var(--accent)}.okf{fill:var(--ok)}.warnf{fill:var(--warn)}
+</style>
+</head>
+<body>
+<main>
+<p class="meta">K5 L3L4 · Track 4 · Day 22 · Bài nộp cá nhân · Giảng viên: anh Tín</p>
+<h1>Nhánh Robot · Nhận thức 3D: depth từ camera và LiDAR</h1>
+<p>Bạn viết 7 TODO: chiếu ngược/chiếu xuôi camera, chấm depth theo giao thức KITTI, tách mặt đường bằng RANSAC, gom cụm và chấm box BEV. Sau đó quét tham số, chọn thiết lập trên seed 0–4 và báo số trên seed 5–9. Chạy hoàn toàn trên CPU, không cần tải dữ liệu.</p>
+<div class="card"><b>Quan trọng:</b> mọi lệnh chạy từ bên trong thư mục <code>robot/</code> của repo Day 22.</div>
+
+<h2>Bước 0 · Cài đặt (10 phút)</h2>
+<pre><code>cd robot
+python -m venv .venv
+source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python tests/test_todos.py</code></pre>
+<p>Starter: 5 test phần có sẵn <span class="ok">PASS</span>, 8 test TODO báo <code>NotImplementedError</code>.</p>
+
+<h2>Bước 1 · Camera (30 phút) · TODO 1–2</h2>
+<svg viewBox="0 0 640 220" role="img" aria-label="Mô hình camera pinhole">
+  <rect x="40" y="60" width="16" height="100" class="accf" opacity=".25"/>
+  <text x="18" y="185">ảnh (u, v)</text>
+  <circle cx="160" cy="110" r="5" class="accf"/><text x="140" y="140">tâm quang học</text>
+  <line x1="160" y1="110" x2="600" y2="110" class="stroke" stroke-dasharray="4 4"/><text x="560" y="100">z</text>
+  <line x1="48" y1="80" x2="560" y2="40" class="acc" stroke-width="2"/>
+  <circle cx="560" cy="40" r="6" class="okf"/><text x="470" y="30">điểm (x, y, z)</text>
+  <circle cx="48" cy="80" r="4" class="warnf"/><text x="64" y="70" class="m">pixel</text>
+  <text x="200" y="200">u = fx·x/z + cx · v = fy·y/z + cy · chiếu ngược: x = (u − cx)·z/fx</text>
+</svg>
+<table><tr><th>TODO</th><th>Gợi ý</th></tr>
+<tr><td>1 backproject</td><td>Bỏ pixel NaN và ≤ 0, giữ thứ tự theo hàng (<code>np.nonzero</code>).</td></tr>
+<tr><td>2 project_points</td><td>Chỉ điểm z &gt; 0, làm tròn, bỏ điểm ngoài ảnh, z-buffer giữ điểm gần nhất (<code>np.minimum.at</code>), pixel trống = 0.</td></tr></table>
+<pre><code>python run_all.py depth --seed 0</code></pre>
+
+<h2>Bước 2 · Chấm depth (35 phút) · TODO 3–4</h2>
+<svg viewBox="0 0 640 200" role="img" aria-label="Căn chỉnh depth và disparity">
+  <line x1="50" y1="170" x2="300" y2="170" class="stroke"/><line x1="50" y1="170" x2="50" y2="20" class="stroke"/>
+  <text x="120" y="192">depth thật</text><text x="56" y="30" class="m">pred</text>
+  <path d="M60 30 Q 110 140 290 160" fill="none" class="acc" stroke-width="2"/>
+  <text x="150" y="80" class="m">relative: cong trên depth</text>
+  <line x1="350" y1="170" x2="600" y2="170" class="stroke"/><line x1="350" y1="170" x2="350" y2="20" class="stroke"/>
+  <text x="420" y="192">1 / depth thật</text>
+  <line x1="360" y1="160" x2="590" y2="35" class="acc" stroke-width="2"/>
+  <text x="430" y="70" class="m">thẳng trên disparity</text>
+</svg>
+<p>Mô hình tương đối chỉ đúng tới <code>s·d + t</code> trên inverse depth, nên phải khớp trong không gian disparity. Mô hình metric chỉ cần median (hoặc khớp trên depth). Nhớ kẹp lại <code>[min_depth, max_depth]</code> <b>sau</b> khi nhân median.</p>
+
+<h2>Bước 3 · LiDAR (45 phút) · TODO 5–7</h2>
+<svg viewBox="0 0 640 210" role="img" aria-label="Pipeline LiDAR">
+  <g font-size="13">
+  <rect x="10" y="80" width="110" height="50" rx="8" fill="none" class="stroke"/><text x="22" y="110">Đám mây điểm</text>
+  <rect x="145" y="80" width="120" height="50" rx="8" fill="none" class="acc" stroke-width="2"/><text x="157" y="102">TODO 5</text><text x="157" y="120" class="m">RANSAC mặt đường</text>
+  <rect x="290" y="80" width="100" height="50" rx="8" fill="none" class="stroke"/><text x="302" y="102">DBSCAN</text><text x="302" y="120" class="m">có sẵn</text>
+  <rect x="415" y="80" width="100" height="50" rx="8" fill="none" class="acc" stroke-width="2"/><text x="427" y="102">TODO 6</text><text x="427" y="120" class="m">box theo cụm</text>
+  <rect x="540" y="80" width="95" height="50" rx="8" fill="none" class="acc" stroke-width="2"/><text x="552" y="102">TODO 7</text><text x="552" y="120" class="m">BEV IoU</text>
+  <path d="M120 105h25M265 105h25M390 105h25M515 105h25" class="stroke"/>
+  <text x="145" y="160" class="m">threshold: |n·p + d| ≤ threshold là mặt đường</text>
+  <text x="290" y="180" class="m">eps: bán kính gom cụm</text>
+  <text x="415" y="200" class="m">ghép một-một, IoU ≥ 0,3</text>
+  </g>
+</svg>
+<pre><code>python tests/test_todos.py
+python run_all.py ground --seeds 5 6 7 8 9</code></pre>
+
+<h2>Bước 4 · Quét tham số (30 phút)</h2>
+<pre><code>python run_all.py all</code></pre>
+<p>Lưới <code>threshold ∈ {0.1, 0.15, 0.2, 0.3}</code> × <code>eps ∈ {0.4, 0.6, 0.8}</code> trên seed 0–4 → <code>results/sweep.csv</code> (60 dòng). Chọn trên seed 0–4, báo trên seed 5–9.</p>
+<svg viewBox="0 0 640 190" role="img" aria-label="Đánh đổi threshold">
+  <line x1="60" y1="160" x2="600" y2="160" class="stroke"/><line x1="60" y1="160" x2="60" y2="20" class="stroke"/>
+  <text x="300" y="185">threshold mặt đường tăng →</text>
+  <path d="M70 40 L 580 25" fill="none" class="acc" stroke-width="2"/><text x="440" y="20" class="m">ground recall</text>
+  <path d="M70 140 C 250 120, 400 90, 580 40" fill="none" stroke="var(--warn)" stroke-width="2"/><text x="420" y="85" class="m">vật thấp bị xóa</text>
+</svg>
+<p class="warn">F1 cao nhất trên box nhãn không thấy vật thấp không có nhãn. Xem cột <code>low_obstacle_points_lost</code> trước khi chọn.</p>
+
+<h2>Bước 5 · Báo cáo (30 phút)</h2>
+<pre><code>cp report_template.md report.md
+python verify.py --rerun</code></pre>
+<p>Trả lời 5 câu bằng số trong <code>results.json</code> và <code>results/sweep.csv</code>.</p>
+
+<h2>Bonus (+10)</h2>
+<pre><code>python -m pip install torch transformers
+python run_all.py depth --predictor hf --out results/depth_hf.json
+python run_all.py depth --predictor hf --metric --model depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf --out results/depth_hf_metric.json</code></pre>
+<p>Hoặc chạy LiDAR thật (KITTI/VinFast, ≥ 20 khung). <b>Không commit file VinFast hay ảnh vẽ từ khung VinFast.</b> Chỉ đưa số tổng hợp vào báo cáo.</p>
+</main>
+<script>
+document.querySelectorAll('pre').forEach(function(pre){var b=document.createElement('button');b.className='copy';b.textContent='Chép';b.onclick=function(){var t=pre.querySelector('code').innerText;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Đã chép';setTimeout(function(){b.textContent='Chép'},1200)},function(){b.textContent='Chọn thủ công'})};pre.appendChild(b)});
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+numpy>=1.26
+scipy>=1.11
+pytest>=8
+# optional: pypatchworkpp==1.4.1  (Patchwork++ ground segmentation, --ground patchwork)

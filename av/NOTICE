@@ -1,0 +1,65 @@
+NOTICE — Day 22 AV track (LiDAR, 3D perception)
+
+This folder vendors code from AI20K-AV-SIM (tác giả: anh Mậu Dũng), MIT licence.
+Upstream commit: e1486df884b1d8a0e2e037cdd13afe6a899598ce
+The upstream licence is in ./LICENSE ("Copyright (c) 2026 av-sim contributors").
+
+Vendored files (upstream path -> this folder)
+  python/avsim/realdata/once.py        -> lidarlab/once.py        (subset; points_to_vehicle / box_to_vehicle are TODO 1)
+  python/avsim/realdata/ground.py      -> lidarlab/ground.py      (upstream ransac_ground kept as ransac_ground_js;
+                                                                   a NumPy ransac_ground is TODO 2)
+  python/avsim/realdata/perception.py  -> lidarlab/perception.py  (dbscan, fit_lshape, _clip/iou_bev and
+                                                                   evaluate_detections are TODO 3-6; fit_aabb,
+                                                                   stage timing and the Patchwork++ hook added;
+                                                                   default RANSAC iterations raised from 100 to 300)
+  python/avsim/realdata/project.py     -> lidarlab/project.py     (subset; project_points is TODO 7)
+  python/avsim/realdata/discover.py    -> lidarlab/discover.py
+  python/avsim/realdata/synthetic.py   -> lidarlab/synthetic.py
+  python/avsim/realdata/hungarian.py   -> lidarlab/hungarian.py
+  python/avsim/realdata/jsrng.py       -> lidarlab/jsrng.py
+  python/avsim/realdata/nn.py          -> lidarlab/nn.py
+  dist/av-sim.embed.js                 -> viewer/av-sim.embed.js  (byte-identical)
+  examples/realdata.html               -> viewer/realdata.html    (script path changed to ./av-sim.embed.js)
+  test/fixtures/projection.json        -> tests/fixtures/projection.json (48 camera projection cases)
+
+Third-party code inside the vendored files
+  viewer/av-sim.embed.js contains a tree-shaken copy of three.js r170 (three@0.170.0),
+  MIT licence, Copyright (c) 2010-2024 three.js authors. Its licence text is reproduced
+  at the end of this file.
+
+Written for the Day 22 lab (same MIT terms)
+  lidarlab/data.py, lidarlab/diagnose.py, lidarlab/faults.py, lidarlab/__init__.py,
+  run_all.py, verify.py, tests/, tools/, guide/ and all Markdown documents.
+
+Optional dependencies (not vendored, installed by the learner)
+  pypatchworkpp (Patchwork++), BSD-2-Clause, used only by "--ground patchwork".
+
+Data
+  The default path uses synthetic frames generated from a seed; no real driving data,
+  maps or images are included. Real LiDAR data (for example the VinFast sequences) is
+  read only from paths the learner passes on the command line and must never be committed.
+
+---------------------------------------------------------------------------------------
+three.js licence
+
+The MIT License
+
+Copyright © 2010-2024 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
