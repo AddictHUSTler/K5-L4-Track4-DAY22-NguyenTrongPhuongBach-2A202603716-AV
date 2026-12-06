@@ -147,7 +147,7 @@ av/                   nhánh xe tự hành
 
 - **Nhánh Robot:** cảnh MuJoCo, camera đầu robot G1 và khung LiDAR tổng hợp lấy từ repo mô phỏng robot `track4-sim-resources` của Track 4. Giao thức chấm depth theo KITTI. Mô hình bonus Depth Anything V2 Small (Apache-2.0).
 - **Nhánh AV:** mã `av/lidarlab/` và trình xem `av/viewer/` lấy từ **AI20K-AV-SIM (tác giả: anh Mậu Dũng)**, MIT licence, "Copyright (c) 2026 av-sim contributors". Xem [`av/LICENSE`](av/LICENSE) và [`av/NOTICE`](av/NOTICE). Dữ liệu tổng hợp theo định dạng ONCE.
-- Ảnh trong `guide/assets/` chụp từ hai công cụ trên hoặc vẽ bằng `tools/render_readme_figures.py`, đều từ cảnh tổng hợp có seed.
+- Ảnh trong `guide/assets/` chụp từ hai công cụ trên hoặc vẽ bằng `tools/render_readme_figures.py`, phần lớn từ cảnh tổng hợp có seed; hai ảnh `vf-*.png` vẽ từ khung VinFast thật, thuộc thoả thuận bảo mật.
 
 VinUniversity · AI20K · Track 4.
 
