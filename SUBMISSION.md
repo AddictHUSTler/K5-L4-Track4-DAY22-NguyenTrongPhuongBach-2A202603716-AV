@@ -1,0 +1,57 @@
+# Nộp bài Day 22 · Track 4
+
+Bài cá nhân. Chọn **Robot** hoặc **AV**. Nộp URL fork public tại **LMS, mục Day 22**, trước **23:59 ngày 08/12/2026, giờ Việt Nam (UTC+7)**.
+
+## Tên repo
+
+Fork repo Student do Key Coach gửi. Dùng mẫu `K5-<Level>-Track4-DAY22-HoVaTen-MSSV-<Nhãnh>`. Thay `<Level>` bằng `L3` hoặc `L4` theo lớp, chọn hậu tố `Robot` hoặc `AV`, viết họ tên không dấu và không khoảng trắng.
+
+- Robot dùng tên như `K5-L3-Track4-DAY22-NguyenVanA-12345-Robot`.
+- AV dùng tên như `K5-L4-Track4-DAY22-NguyenVanA-12345-AV`.
+
+## Về thư mục gốc
+
+Nếu terminal đang ở `src/robot/` hoặc `src/av/`, chạy `cd ../..` để quay về thư mục chứa `README.md` và `src/`. Chạy các lệnh nộp bên dưới từ thư mục đó.
+
+## Báo cáo cá nhân
+
+Từ thư mục gốc của repo, chép mẫu [Robot](report/robot_template.md) hoặc [AV](report/av_template.md) thành `report/individual/MSSV_HoTen.md`, ví dụ `report/individual/12345_NguyenVanA.md`. Thay `MSSV_HoTen.md` trong các lệnh bên dưới bằng tên tệp thật. Checker tự tìm một báo cáo đã đặt tên đúng trong thư mục này. Giữ các tiêu đề đánh số của mẫu (sáu câu Robot hoặc tám câu AV) và thay các ô `<điền>` bằng câu trả lời và số đo.
+
+## Robot
+
+Nộp mã TODO 1–9 trong `src/robot/perc3d/`, `src/robot/results.json`, bốn tệp CSV kết quả và báo cáo sáu câu. Nếu làm bonus Depth Anything V2, thêm tệp kết quả tương ứng trong `src/robot/results/`. Nếu báo cấu hình LiDAR tự chọn, ghi `threshold` và `eps` ở câu 6 và thêm tệp bằng `git add -- src/robot/results/ground_choice.json`.
+
+Từ thư mục gốc, dùng môi trường Python của [nhánh Robot](src/robot/README.md). Nếu chưa có kết quả cuối, chạy `python src/robot/run_all.py all` để lấy số đo. Điền báo cáo rồi kiểm tra và thêm tệp.
+
+```bash
+python src/robot/verify.py --rerun
+git add -- src/robot/perc3d/ src/robot/results.json src/robot/results/sweep.csv src/robot/results/sparse_sweep.csv src/robot/results/stereo_sweep.csv src/robot/results/tum.csv report/individual/MSSV_HoTen.md
+```
+
+## AV
+
+Nộp mã TODO 1–8 trong `src/av/lidarlab/`, `src/av/results.json`, ba tệp CSV kết quả và báo cáo Q1–Q8. Nếu làm Bonus C, trả lời thêm Q5b và chạy `git add -- src/av/results/reliability.csv`.
+
+Từ thư mục gốc, dùng môi trường Python của [nhánh AV](src/av/README.md). Nếu chưa có kết quả cuối, chạy `python src/av/run_all.py all` để lấy số đo. Điền báo cáo rồi kiểm tra và thêm tệp. Lượt `--rerun` đo lại đủ 180 dòng sweep và có thể mất vài phút trên CPU.
+
+```bash
+python src/av/verify.py --rerun
+git add -- src/av/lidarlab/ src/av/results.json src/av/results/sweep.csv src/av/results/extrinsic.csv src/av/results/fusion.csv report/individual/MSSV_HoTen.md
+```
+
+## Push và gửi link
+
+Sửa các mục `[FAIL]` trước khi push. Nếu PowerShell chặn chạy script kích hoạt môi trường, thay `python` trong các lệnh tại thư mục gốc bằng `.\src\robot\.venv\Scripts\python.exe` hoặc `.\src\av\.venv\Scripts\python.exe`, tùy nhánh.
+
+Kiểm tra `origin` trỏ về fork của bạn và danh sách tệp chỉ gồm phần cần nộp. Giữ dữ liệu VinFast, hình vẽ từ VinFast, `runs/` và `.venv/` ngoài bài nộp. Chỉ ghi số tổng hợp từ VinFast trong báo cáo.
+
+```bash
+git remote get-url origin
+git diff --cached --name-only
+git commit -m "Nop bai Day 22"
+git push -u origin HEAD
+```
+
+Nếu Git yêu cầu thông tin tác giả, đặt `git config user.name "Ho Va Ten"` và `git config user.email "EMAIL_GITHUB"` trong repo này. Bạn có thể dùng địa chỉ `noreply` trong cài đặt GitHub.
+
+Mở fork public, kiểm tra tệp trên GitHub rồi gửi URL qua LMS, mục Day 22.

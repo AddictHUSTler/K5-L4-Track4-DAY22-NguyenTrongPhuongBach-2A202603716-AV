@@ -1,6 +1,6 @@
 """Self-check for the Day 22 AV track. Run from inside this folder:
 
-    python verify.py            # tests, results.json, required CSVs and report.md
+    python verify.py            # tests, results.json, required CSVs and the individual report
     python verify.py --rerun    # also compares the deterministic outputs, including all 180 sweep rows
 
 Prints one [PASS]/[FAIL] line per item, then "N/M mục PASS". Exit code 0 only if everything passes.
@@ -10,15 +10,18 @@ import csv
 import json
 import math
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, str(Path(ROOT).parent))
+from day22_submission import find_report, numbered_report_sections  # noqa: E402
+
 RESULTS = os.path.join(ROOT, "results.json")
 SWEEP_CSV = os.path.join(ROOT, "results", "sweep.csv")
-REPORT = os.path.join(ROOT, "report.md")
 TOP_KEYS = ("pipeline", "boxes", "failures", "faults", "sweep", "meta")
 SWEEP_CONFIG = ("setting", "seed", "ground_dist", "cluster", "cluster_dist")
 TOL = 1e-6
@@ -210,21 +213,22 @@ def check_extensions(res):
         check(f"results/{name}: đúng cột và khớp số đo trong results.json", mismatch is None, mismatch or "")
 
 
-def check_report():
+def check_report(explicit: Path | None):
     try:
-        with open(REPORT, encoding="utf-8-sig") as f:
-            text = f.read()
-    except FileNotFoundError:
-        check("report.md tồn tại", False, "chép report_template.md và điền kết quả")
-        return
+        text = find_report(Path(ROOT).parents[1], explicit).read_text(encoding="utf-8-sig")
     except (OSError, ValueError) as exc:
-        check("report.md đọc được", False, str(exc))
+        check("báo cáo cá nhân đọc được", False, str(exc))
         return
     required = re.sub(r"^##[ \t]+Bonus \(nếu (?:có|làm)\)[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)", "",
                       text, flags=re.MULTILINE | re.DOTALL)
+    # Older templates offered this optional field before the questions.
+    required = required.replace("<điền lệnh khác nếu có>", "")
+    answered = {question for question, body in numbered_report_sections(required) if body.strip()}
+    missing = [f"Q{question}" for question in "12345678" if question not in answered]
+    check("báo cáo cá nhân đủ Q1–Q8", not missing, "thiếu nội dung " + ", ".join(missing) if missing else "")
     nums = re.findall(r"(?<![\w.])\d+(?:[.,]\d+)?", required)
-    check("report.md có số đo (>= 8 con số)", len(nums) >= 8, f"{len(nums)} con số")
-    check("report.md không còn ô <điền> trong phần bắt buộc", "<điền" not in required)
+    check("báo cáo cá nhân có số đo (>= 8 con số)", len(nums) >= 8, f"{len(nums)} con số")
+    check("báo cáo cá nhân không còn ô <điền> trong phần bắt buộc", "<điền" not in required)
 
 
 def rerun_sweep(submitted):
@@ -273,6 +277,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rerun", action="store_true", help="re-run and compare deterministic outputs, including the full sweep")
     ap.add_argument("--no-tests", action="store_true", help="skip pytest")
+    ap.add_argument("--report", type=Path, help="đường dẫn báo cáo riêng khi kiểm bài cũ hoặc bản Coach")
     a = ap.parse_args(argv)
     checks.clear()
     if not a.no_tests:
@@ -281,7 +286,7 @@ def main(argv=None):
         res = check_results()
         sweep = check_csv(res)
         check_extensions(res)
-        check_report()
+        check_report(a.report)
         if a.rerun and res and all(checks):
             rerun_sweep(sweep)
             if all(checks):

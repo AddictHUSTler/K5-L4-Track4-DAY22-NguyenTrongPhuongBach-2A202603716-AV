@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../guide/assets/hero.svg" alt="Nhận thức 3D từ pixel đến box · Track 4 · Day 22" width="100%">
+  <img src="../../docs/assets/hero.svg" alt="Nhận thức 3D từ pixel đến box · Track 4 · Day 22" width="100%">
 </p>
 
 <p align="center">
@@ -14,19 +14,19 @@
 
 # Day 22 · Nhánh Robot · Nhận thức 3D: depth từ camera và LiDAR
 
-**K5 L3L4 · Track 4 · Day 22 · Bài nộp cá nhân.** Giảng viên: anh Tín. Xem [checkpoint](CHECKPOINTS.md), [quy tắc làm bài](RULES.md), [hướng dẫn nộp](SUBMISSION.md) và [rubric](RUBRIC.md).
+**K5 L3L4 · Track 4 · Day 22 · Bài nộp cá nhân.** Giảng viên: anh Tín. Xem [checkpoint](../../CHECKPOINTS.md#robot), [quy tắc làm bài](RULES.md), [hướng dẫn nộp](../../SUBMISSION.md#robot) và [rubric](../../RUBRIC.md#robot).
 
 Bạn sẽ viết các phần cốt lõi của một pipeline nhận thức 3D. Phần camera: chiếu ngược ảnh depth thành đám mây điểm, chiếu điểm về ảnh, chấm một dự đoán depth theo giao thức KITTI. Phần LiDAR: tách mặt đường bằng RANSAC, gom cụm vật thể, tạo box và chấm box trong mặt phẳng nhìn từ trên xuống (BEV). Cuối cùng bạn quét tham số, chọn một thiết lập và viết báo cáo bằng số đo của chính bài.
 
 Sau khi cài thư viện, phần bắt buộc chạy offline trên CPU. Cảnh camera dựng sẵn trong MuJoCo, khung LiDAR có nhãn được sinh theo kiểu KITTI 64 tia, và mẫu TUM đi kèm repo. Thời gian chạy `python run_all.py all` tùy máy.
 
-Repo Day 22 có hai nhánh, bạn chọn một: nhánh robot (thư mục `robot/`, tài liệu này) hoặc nhánh xe tự hành (thư mục `av/`). **Mọi lệnh dưới đây chạy từ bên trong thư mục `robot/`** (`cd robot` trước). Venv `.venv` cũng tạo trong `robot/`.
+Repo Day 22 có hai nhánh, bạn chọn một: nhánh robot (thư mục `src/robot/`, tài liệu này) hoặc nhánh xe tự hành (thư mục `src/av/`). Cài đặt, chạy thí nghiệm và test trong `src/robot/`. Tạo `.venv` tại đó. Khi nộp, quay về gốc theo [hướng dẫn nộp](../../SUBMISSION.md#về-thư-mục-gốc).
 
-Mở [hướng dẫn tương tác](guide/index.html) trong trình duyệt để xem hình minh họa và sao chép lệnh, kể cả khi offline.
+Mở [hướng dẫn tương tác](../../docs/robot/index.html) trong trình duyệt để xem hình minh họa và sao chép lệnh, kể cả khi offline.
 
 | Robot Unitree G1 trong phòng MuJoCo | Tay Panda và các khối trên bàn |
 |---|---|
-| <img src="../guide/assets/sim-g1.png" alt="Robot G1 đứng trong phòng MuJoCo" width="420"> | <img src="../guide/assets/sim-panda.png" alt="Tay Panda cạnh rổ và các khối màu" width="420"> |
+| <img src="../../docs/assets/sim-g1.png" alt="Robot G1 đứng trong phòng MuJoCo" width="420"> | <img src="../../docs/assets/sim-panda.png" alt="Tay Panda cạnh rổ và các khối màu" width="420"> |
 
 Ảnh chụp từ trình xem của repo mô phỏng robot `track4-sim-resources` (Track 4). Camera trong lab đặt ở độ cao đầu robot G1. Cảnh camera của lab là bản dựng sẵn cùng kiểu, để chạy được ngay không cần tải mô hình robot.
 
@@ -59,6 +59,8 @@ python tests/test_todos.py
 ```
 
 ### Windows PowerShell
+
+Clone fork dưới một thư mục ngắn mà bạn có quyền ghi, ví dụ `D:\Labs`. Nếu pip báo `WinError 206` khi cài gói, clone lại vào đường dẫn ngắn rồi tạo `.venv` mới.
 
 ```powershell
 python -m venv .venv
@@ -96,7 +98,7 @@ python -m pytest -q tests/test_todos.py -k "todo1 or todo2"
 Test round-trip kiểm sai số lớn nhất khi chiếu ngược rồi chiếu xuôi. Kết quả đúng là `0` hoặc rất gần `0`.
 
 <p align="center">
-  <img src="../guide/assets/robot-depth.png" alt="Ảnh camera MuJoCo, depth thật, depth dự đoán đã căn và đám mây điểm back-project" width="100%">
+  <img src="../../docs/assets/robot-depth.png" alt="Ảnh camera MuJoCo, depth thật, depth dự đoán đã căn và đám mây điểm back-project" width="100%">
 </p>
 
 Từ trái qua phải: ảnh camera đầu robot, depth thật, depth của Depth Anything V2 Small sau khi căn trong không gian disparity (AbsRel 0,061), và đám mây điểm sau TODO 1. Bước 2 giải thích vì sao phải căn trong disparity.
@@ -154,7 +156,7 @@ Lệnh quét `numDisparities ∈ {16, 32, 48}` × `blockSize ∈ {3, 5, 7, 9}` t
 
 ## Bước 2d · Ảnh RGB-D thật (TUM): từ depth thưa ra depth dày (5 phút chạy, đọc kết quả)
 
-`robot/tum_sample/` có 8 cặp RGB/depth thật của TUM RGB-D `freiburg1_xyz` (Kinect v1, CC BY 4.0, xem `tum_sample/LICENSE.md`). `perc3d/tum.py` đọc ở nửa độ phân giải (320 × 240), depth PNG 16-bit chia 5000 ra mét, 0 là thiếu.
+`tum_sample/` có 8 cặp RGB/depth thật của TUM RGB-D `freiburg1_xyz` (Kinect v1, CC BY 4.0, xem `tum_sample/LICENSE.md`). `perc3d/tum.py` đọc ở nửa độ phân giải (320 × 240), depth PNG 16-bit chia 5000 ra mét, 0 là thiếu.
 
 ```bash
 python run_all.py tum                    # 1 / 5 / 10 % điểm depth, nội suy nearest và linear
@@ -190,7 +192,7 @@ Ngoài precision và recall, khung tổng hợp có nhãn từng điểm nên `r
 - `low_obstacle_points_lost`: như trên, cho chướng ngại thấp. Robot hay xe vẫn phải tránh các vật này dù chúng không có box nhãn.
 
 <p align="center">
-  <img src="../guide/assets/robot-lidar.png" alt="Khung LiDAR tổng hợp seed 5 và kết quả tách mặt đường, gom cụm, box" width="100%">
+  <img src="../../docs/assets/robot-lidar.png" alt="Khung LiDAR tổng hợp seed 5 và kết quả tách mặt đường, gom cụm, box" width="100%">
 </p>
 
 Seed 5 với `threshold 0.2`, `eps 0.8`: P 0,39, R 0,88, F1 0,54. Recall cao nhưng precision thấp vì cột, tường và chướng ngại thấp cũng thành box (false positive), còn box thẳng trục ôm ô tô xoay có IoU thấp. Thiết lập mặc định (0.15 / 0.6) chỉ đạt F1 0,312 trên seed 5–9, nên Bước 4 mới cần quét tham số. Nhưng F1 cao nhất chưa chắc là lựa chọn tốt: xem thêm `low_obstacle_points_lost`.
@@ -205,15 +207,17 @@ Lệnh này chạy Bước 1–3 với thiết lập mặc định và quét `th
 
 Chọn thiết lập trên seed 0–4. Báo số cuối trên seed 5–9. Nếu bạn chọn bằng chính các khung dùng để báo cáo, số đo sẽ lạc quan hơn thực tế.
 
-F1 cao nhất không nhất thiết là lựa chọn tốt. Xem cột `low` (`low_obstacle_points_lost`) trước khi chọn. Nếu bạn chọn thiết lập khác với `best_on_tuning_seeds`, chấm nó trên seed giữ lại và lưu kết quả:
+Xem cột `low` (`low_obstacle_points_lost`) cùng F1 trước khi chốt cấu hình. Nếu chọn thiết lập khác với `best_on_tuning_seeds`, thay `threshold` và `eps` bằng cặp đã chọn trong lệnh dưới đây để đo trên seed 5–9.
 
 ```bash
 python run_all.py ground --seeds 5 6 7 8 9 --threshold 0.2 --eps 0.8 --out results/ground_choice.json
 ```
 
+Ghi cặp tham số và số đo từ `results/ground_choice.json` ở câu 6, rồi nộp tệp đó theo [hướng dẫn nộp](../../SUBMISSION.md#robot).
+
 ## Bước 5 · Báo cáo (30 phút)
 
-Chép `report_template.md` thành `report.md` và trả lời sáu câu hỏi bằng số trong `results.json` và `results/*.csv`. Bạn có thể dùng dấu chấm hoặc dấu phẩy thập phân trong báo cáo.
+Chép [mẫu Robot](../../report/robot_template.md) vào `report/individual/MSSV_HoTen.md` tính từ gốc repo. Trả lời sáu câu hỏi bằng số trong `results.json` và `results/*.csv` của nhánh Robot. Bạn có thể dùng dấu chấm hoặc dấu phẩy thập phân trong báo cáo.
 
 1. **Depth và median scaling.** So hàng `none` và `median` của predictor `noisy`. Dùng `xyz_after_lsq.xyz_p95_m`: robot sai tối đa bao nhiêu mét với 95 % điểm? Vì sao phải nhân median khi chấm, và vì sao số sau median scaling không phải là độ chính xác khi chạy thật?
 2. **Mô hình tương đối và điểm thưa.** So bốn hàng của predictor `relative`; giải thích vì sao `lsq_disparity` tốt hơn hẳn. (2b) Theo `sparse_align`, AbsRel và `xyz_p95_m` đổi thế nào khi chỉ có 7,5 / 3,8 / 1,9 % pixel LiDAR? Vì sao kết luận này có thể không giữ trên dữ liệu thật?
@@ -266,10 +270,10 @@ Phần này để đọc, không phải cài. Thông tin tổng hợp ngày 06/1
 
 | Triệu chứng | Nguyên nhân | Cách gỡ |
 |---|---|---|
-| `No such file or directory: requirements.txt` | đang ở thư mục gốc repo | `cd robot` trước |
+| `No such file or directory: requirements.txt` | đang ở thư mục gốc repo | `cd src/robot` trước |
 | PowerShell chặn `Activate.ps1` | chính sách chạy script của Windows | dùng `.\.venv\Scripts\python.exe` thay cho `python` |
 | Test TODO báo `NotImplementedError` | chưa làm TODO | bình thường trên starter |
-| `ModuleNotFoundError: perc3d` | chạy từ sai thư mục | chạy mọi lệnh trong `robot/` |
+| `ModuleNotFoundError: perc3d` | chạy từ sai thư mục | chạy lệnh test trong `src/robot/` |
 | Round-trip khác `0` | TODO 2 giữ điểm xa thay vì gần, hoặc làm tròn sai | z-buffer giữ `z` nhỏ nhất, `u = round(fx·x/z + cx)` |
 | `lsq_disparity` không tốt hơn `median` | TODO 4 khớp trên depth thay vì `1/gt` | `space='disparity'`: khớp `s·pred + t ≈ 1/gt` rồi trả `1/(s·pred + t)` |
 | RANSAC cho kết quả khác test | không dùng đúng `np.random.default_rng(seed)` | tạo rng một lần, rút 3 điểm mỗi vòng |
@@ -290,7 +294,6 @@ perc3d/predict.py    predictor giả lập (noisy, relative) và Depth Anything 
 run_all.py           depth · ground · sweep · all
 tests/test_todos.py  test của bạn: python tests/test_todos.py
 verify.py            kiểm bài trước khi nộp
-report_template.md   mẫu báo cáo 6 câu
 ```
 
 ## Ghi công
@@ -299,9 +302,6 @@ Cảnh MuJoCo, camera đầu robot G1 và khung LiDAR tổng hợp lấy từ re
 
 ## Nộp bài
 
-Chạy `python verify.py --rerun`, rồi làm theo [hướng dẫn nộp](SUBMISSION.md).
+Chạy `python verify.py --rerun`, rồi làm theo [hướng dẫn nộp](../../SUBMISSION.md#robot).
 
-## Góp ý bài lab (30 giây)
-
-- **L3** mở form, chọn **Track 4** và **L3 · Day22**. [Form góp ý K5](https://docs.google.com/forms/d/e/1FAIpQLSd8Mh7YkGEn-hnaePgbli4KqJ8-rkzCrFOIjr3YyCcrDs1UHA/viewform)
-- **L4** gửi góp ý qua kênh lớp và ghi **L4 · Day22 · Track 4 · 3D Perception**.
+[Góp ý bài lab (30 giây)](https://docs.google.com/forms/d/e/1FAIpQLSd8Mh7YkGEn-hnaePgbli4KqJ8-rkzCrFOIjr3YyCcrDs1UHA/viewform)

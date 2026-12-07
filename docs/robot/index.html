@@ -23,10 +23,10 @@ svg{max-width:100%;height:auto;display:block;margin:10px auto}svg text{fill:var(
 <p class="meta">K5 L3L4 · Track 4 · Day 22 · Bài nộp cá nhân · Giảng viên: anh Tín</p>
 <h1>Nhánh Robot · Nhận thức 3D: depth từ camera và LiDAR</h1>
 <p>Bạn làm 9 TODO về camera, depth, stereo và LiDAR. Chọn thiết lập trên seed 0–4, báo kết quả trên seed 5–9. Dữ liệu thực hành có sẵn trong lab.</p>
-<div class="card"><b>Quan trọng:</b> mọi lệnh chạy từ bên trong thư mục <code>robot/</code> của repo Day 22.</div>
+<div class="card">Chạy thí nghiệm và test từ thư mục <code>src/robot/</code>. Quay về gốc để nộp bài.</div>
 
 <h2>Bước 0 · Cài đặt (10 phút)</h2>
-<p>Cài môi trường theo <a href="../README.md#bước-0--cài-đặt-10-phút">README Robot</a> cho shell của bạn. Lúc chưa điền TODO, 7 test phần có sẵn <span class="ok">PASS</span> và 10 test báo <code>NotImplementedError</code>.</p>
+<p>Cài môi trường theo <a href="../../src/robot/README.md#bước-0--cài-đặt-10-phút">README Robot</a> cho shell của bạn. Lúc chưa điền TODO, 7 test phần có sẵn <span class="ok">PASS</span> và 10 test báo <code>NotImplementedError</code>.</p>
 
 <h2>Bước 1 · Camera (30 phút) · TODO 1–2</h2>
 <svg viewBox="0 0 640 220" role="img" aria-label="Mô hình camera pinhole">
@@ -94,9 +94,9 @@ python run_all.py ground --seeds 5 6 7 8 9</code></pre>
 <p class="warn">F1 cao nhất trên box nhãn không thấy vật thấp không có nhãn. Xem cột <code>low_obstacle_points_lost</code> trước khi chọn.</p>
 
 <h2>Bước 5 · Báo cáo (30 phút)</h2>
-<p>Sao chép <a href="../report_template.md">mẫu báo cáo</a> thành <code>report.md</code> và trả lời 6 câu bằng số trong <code>results.json</code> và các bảng CSV. Kiểm bài trước khi nộp.</p>
+<p>Chép <a href="../../report/robot_template.md">mẫu Robot</a> vào <code>report/individual/MSSV_HoTen.md</code> tính từ gốc repo. Trả lời 6 câu bằng số trong <code>results.json</code> và các bảng CSV của nhánh Robot.</p>
 <pre><code>python verify.py --rerun</code></pre>
-<p>Đẩy đủ tệp lên fork public theo <a href="../SUBMISSION.md">hướng dẫn nộp</a> và gửi URL qua LMS, mục Day 22. <a href="../RUBRIC.md">Xem rubric</a>.</p>
+<p>Đẩy đủ tệp lên fork public theo <a href="../../SUBMISSION.md#robot">hướng dẫn nộp</a> và gửi URL qua LMS, mục Day 22. <a href="../../RUBRIC.md#robot">Xem rubric</a>.</p>
 
 <h2>Bonus (+10)</h2>
 <pre><code>python -m pip install torch transformers

@@ -1,4 +1,4 @@
-"""Kiểm tra bài nộp Day 22: test TODO, results.json, results/*.csv, report.md.
+"""Kiểm tra bài nộp Day 22: test TODO, kết quả và báo cáo trong report/individual/.
 Thêm --rerun để chạy lại toàn bộ `run_all.py all` vào thư mục tạm và so số."""
 import argparse
 import csv
@@ -12,6 +12,8 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+from day22_submission import find_report, numbered_report_sections  # noqa: E402
 from run_all import (HELD_OUT_SEEDS, SPARSE_FIELDS, STEREO_FIELDS, SWEEP_EPS, SWEEP_FIELDS,  # noqa: E402
                      SWEEP_SEEDS, SWEEP_THRESHOLDS, TUM_FIELDS)
 
@@ -125,9 +127,21 @@ def compare_csv(a, b, fields, metric_fields, tolerances):
     return "; ".join(diff[:3]) + (f" (+{len(diff) - 3} chỗ khác)" if len(diff) > 3 else "")
 
 
+def incomplete_report_questions(report):
+    complete = set()
+    for question, body in numbered_report_sections(report):
+        # The old template used blank table cells instead of fill markers.
+        blank_cell = re.search(r"^[ \t]*\|.+\|[ \t]*\|", body, flags=re.MULTILINE)
+        has_number = re.search(r"\b\d+(?:[.,]\d+)?\b", body)
+        if "<điền" not in body and not blank_cell and has_number:
+            complete.add(question)
+    return [number for number in "123456" if number not in complete]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rerun", action="store_true", help="chạy lại run_all.py all vào thư mục tạm và so số")
+    parser.add_argument("--report", type=Path, help="đường dẫn báo cáo riêng khi kiểm bài cũ hoặc bản Coach")
     args = parser.parse_args()
 
     checks = []
@@ -174,11 +188,11 @@ def main():
         item("Bước 2b: căn bằng điểm thưa đủ 3 mật độ × 2 predictor",
              sum(r.get("align") == "sparse" for r in table) == 6)
         st = results["stereo"]
-        item("Bước 5: stereo SGBM chọn trên seed tuning, báo trên seed giữ lại",
+        item("Bước 2c · Stereo SGBM chọn trên seed tuning, báo trên seed giữ lại",
              st.get("held_out_seeds") == list(HELD_OUT_SEEDS) and "best_heldout" in st
              and st.get("rows") == 60)
         tm = results["tum"]
-        item("Bước 6: TUM thật đủ 3 mật độ × 2 cách nội suy", tm.get("frames", 0) >= 4 and len(tm.get("table", [])) >= 6)
+        item("Bước 2d · TUM thật đủ 3 mật độ × 2 cách nội suy", tm.get("frames", 0) >= 4 and len(tm.get("table", [])) >= 6)
 
     sweep = None
     try:
@@ -204,14 +218,13 @@ def main():
             extra_rows[name] = rows
 
     try:
-        report = (HERE / "report.md").read_text(encoding="utf-8")
-    except FileNotFoundError:
-        item("report.md có số đo", False, "chưa có report.md (chép report_template.md)")
-    except (OSError, UnicodeError) as exc:
-        item("report.md có số đo", False, f"không đọc được báo cáo ({exc})")
+        report = find_report(HERE.parents[1], args.report).read_text(encoding="utf-8-sig")
+    except (OSError, ValueError) as exc:
+        item("báo cáo cá nhân đọc được", False, str(exc))
     else:
-        count = len(re.findall(r"\d+[.,]\d+", report))
-        item("report.md có số đo", count >= 8, "" if count >= 8 else f"mới có {count} số thập phân, cần ≥ 8")
+        missing = incomplete_report_questions(report)
+        item("báo cáo cá nhân đủ 6 câu có số đo", not missing,
+             "thiếu câu, thiếu số đo hoặc còn ô trống ở câu " + ", ".join(missing) if missing else "")
 
     if args.rerun:
         with tempfile.TemporaryDirectory() as folder:

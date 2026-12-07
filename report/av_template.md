@@ -1,6 +1,8 @@
 # Báo cáo Day 22 · Nhánh AV · <điền họ tên> · <điền MSSV>
 
-Môi trường: Python <điền>, numpy <điền>, máy <điền CPU>. Lệnh đã chạy: `python run_all.py all`, `python run_all.py select`, <điền lệnh khác nếu có>.
+Môi trường: Python <điền>, numpy <điền>, máy <điền CPU>. Lệnh đã chạy: `python run_all.py all`, `python run_all.py select`. Nếu chạy lệnh khác, ghi thêm ở đây.
+
+Giữ tám tiêu đề đánh số từ 1 đến 8 khi điền mẫu báo cáo.
 
 ## 1. Giai đoạn gây nhiều lỗi nhất
 
