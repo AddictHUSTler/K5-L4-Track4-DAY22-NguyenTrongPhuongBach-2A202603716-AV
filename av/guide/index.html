@@ -70,7 +70,7 @@
     <path class="acc" marker-end="url(#ar)" d="M610,58 H633"/><path class="acc" marker-end="url(#ar)" d="M745,58 H768"/>
   </g>
 </svg>
-<figcaption>Mỗi khối là một giai đoạn. Khi một vật có nhãn bị bỏ sót, lab ghi lại giai đoạn làm mất nó (FN theo giai đoạn). TODO 7 (chiếu điểm vào ảnh camera) nằm ngoài luồng chính.</figcaption>
+<figcaption>Khi một vật có nhãn bị bỏ sót, lab ghi lại giai đoạn làm mất nó (FN theo giai đoạn). Ở cuối bài, dùng TODO 7 và 8 để ghép hộp LiDAR với hộp camera.</figcaption>
 </figure>
 
 <h2 id="truc">2 · Trục cảm biến và trục xe (TODO 1)</h2>
@@ -156,20 +156,20 @@
 
 <h2 id="lam">8 · Các bước làm bài</h2>
 <h3>Cài đặt (trong <code>av/</code>)</h3>
-<pre><code>python3 -m venv .venv
-source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m pytest -q tests/test_reference.py</code></pre>
+<p>Vào thư mục <code>av/</code> một lần từ thư mục gốc. Cài môi trường theo <a href="../README.md#bước-0--cài-đặt-10-phút">README AV</a> cho shell của bạn. Starter có 13 test có sẵn chạy qua và 26 test TODO báo <code>NotImplementedError</code>.</p>
 <h3>Làm TODO và kiểm tra từng phần</h3>
 <pre><code>python -m pytest -q tests/test_todos.py -k todo1
-python -m pytest -q tests/test_todos.py -k todo2
-python run_all.py pipeline --seed 0 --setting easy</code></pre>
+python -m pytest -q tests/test_todos.py -k todo2</code></pre>
+<p>Sau khi xong TODO 1–6, chạy pipeline và xem số vật bị bỏ sót hoặc phát hiện nhầm.</p>
+<pre><code>python run_all.py pipeline --seed 0 --setting easy</code></pre>
 <h3>Thí nghiệm và chọn cấu hình</h3>
+<p>Hoàn thành TODO 7 (chiếu LiDAR lên camera) và TODO 8 (IoU 2D), rồi chạy các lệnh sau. Lệnh <code>all</code> tạo <code>results.json</code> và các bảng sweep, extrinsic, fusion. Dành vài phút cho lượt chạy này.</p>
 <pre><code>python -m pytest -q
-python run_all.py all        # khoảng 1 phút: results.json + results/sweep.csv
-python run_all.py select     # chọn trên seed 0–2, in số đo trên seed 3–4
-python run_all.py viewer     # tuỳ chọn: mở viewer/realdata.html và chọn thư mục vừa in</code></pre>
+python run_all.py all
+python run_all.py select</code></pre>
+<p>Nếu muốn xem đám mây điểm, chạy <code>python run_all.py viewer</code>, mở <code>viewer/realdata.html</code> và chọn thư mục mà lệnh in ra.</p>
 <h3>Trước khi nộp</h3>
+<p>Hoàn thành <a href="../report_template.md">báo cáo</a> trước khi chạy checker. Lượt <code>--rerun</code> đo lại 180 cấu hình sweep và các bước tất định khác. Đẩy đủ tệp theo <a href="../SUBMISSION.md">hướng dẫn nộp</a>, rồi gửi URL fork public qua LMS, mục Day 22.</p>
 <pre><code>python verify.py --rerun</code></pre>
 <div class="note ok">Quy tắc chọn: chỉ dùng seed 0–2 để chọn cấu hình, báo cáo số đo trên seed 3–4. Chọn bằng seed 3–4 mà không nói rõ thì điểm bị giới hạn ở 60.</div>
 
@@ -181,7 +181,10 @@ python run_all.py viewer     # tuỳ chọn: mở viewer/realdata.html và chọ
   <li>L-shape hay AABB: mean IoU ở easy và hard?</li>
   <li>Lỗi cảm biến nào (hoặc dữ liệu thật) làm recall giảm mạnh nhất?</li>
   <li>Đề xuất cấu hình (chọn trên seed 0–2, số đo trên seed 3–4) và một rủi ro còn lại.</li>
+  <li>Lệch ngoại tham số camera ảnh hưởng thế nào đến độ lệch pixel và IoU 2D?</li>
+  <li>Hợp nhất camera và LiDAR làm precision và recall đổi bao nhiêu trong tầm nhìn camera? Báo thêm độ trễ p50 và p95.</li>
 </ol>
+<p>Xem <a href="../RUBRIC.md">rubric</a> để biết bằng chứng cần ghi. Chỉ trả lời Q5b nếu làm Bonus C.</p>
 <div class="note">Dữ liệu VinFast thuộc NDA. Không commit file, điểm, nhãn, ảnh hay biểu đồ vẽ từ khung hình VinFast. Chỉ ghi số tổng hợp trong báo cáo.</div>
 
 <h2 id="moi">10 · Công nghệ mới (12/2026)</h2>

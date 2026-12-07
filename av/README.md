@@ -22,7 +22,7 @@ Bạn sẽ tự viết các bước chính của một pipeline nhận thức Li
 điểm LiDAR → cắt vùng 50 m → RANSAC mặt đường → lọc độ cao → gom cụm (grid / DBSCAN) → hộp L-shape → lọc kích thước → so với nhãn
 ```
 
-Dữ liệu mặc định là chuỗi ONCE tổng hợp sinh bằng mã, có nhãn, **không cần tải gì và không cần mạng**. Toàn bộ `python run_all.py all` chạy khoảng 1 phút trên CPU laptop.
+Dữ liệu mặc định là chuỗi ONCE tổng hợp có nhãn. Sau khi cài thư viện, bạn chạy được offline. Lệnh `python run_all.py all` có thể mất vài phút trên CPU.
 
 Mở [hướng dẫn trực quan](guide/index.html) trong trình duyệt để xem hình minh hoạ, kể cả khi offline.
 
@@ -45,7 +45,7 @@ flowchart LR
 > [!IMPORTANT]
 > - Chọn cấu hình trên seed **0–2**, báo số held-out trên seed **3–4**.
 > - Mọi số trong báo cáo lấy từ `results.json` / `results/sweep.csv` do code của bạn sinh ra. Không sửa tay file kết quả, không sửa test hay `verify.py`, không đổi seed hay lưới quét.
-> - **Ảnh VinFast trong README do chương trình cung cấp theo thoả thuận bảo mật bạn đã ký:** chỉ xem trong chương trình, không chụp lại hay chia sẻ ra ngoài. Bài nộp của bạn không được thêm file, ảnh, điểm hay nhãn VinFast, kể cả ảnh tự vẽ từ khung VinFast. Báo cáo chỉ ghi số tổng hợp.
+> - **Chỉ đọc VinFast từ đường dẫn ngoài repo khi đã được cấp quyền.** Trong báo cáo chỉ ghi số tổng hợp.
 
 Mã lab được lấy từ AI20K-AV-SIM (tác giả: anh Mậu Dũng), MIT licence. Chi tiết các file lấy về nằm trong [NOTICE](NOTICE).
 
@@ -58,7 +58,6 @@ Mọi lệnh chạy **từ bên trong thư mục `av/`** (thư mục chứa file
 ### Bash trên macOS hoặc Linux
 
 ```bash
-cd av
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -69,7 +68,6 @@ python -m pytest -q tests/test_todos.py       # trên starter: các test báo No
 ### Windows PowerShell
 
 ```powershell
-cd av
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -121,7 +119,7 @@ python -m pytest -q tests/test_todos.py -k todo2
 
    N = log(1 − p) / log(1 − w³)
 
-   Trên dữ liệu tổng hợp, mặt đường chỉ chiếm khoảng 20–25% số điểm ứng viên (phần còn lại là nhà, cột, xe). Với w = 0,22 và p = 0,99, N ≈ 430. Vì vậy lab dùng **300 vòng** thay cho 100 của AV-SIM (xem mục "Ghi chú: số vòng RANSAC" bên dưới).
+   Với w = 0,22 và p = 0,99, công thức cho N ≈ 430. Lab mặc định dùng 300 vòng vì mức này đã đạt trên 60 khung thử, như bảng ở mục [số vòng RANSAC](#ghi-chú-số-vòng-ransac).
 3. `pytest -k todo2` phải PASS.
 
 <p align="center">
@@ -162,7 +160,7 @@ Cách đọc phân loại lỗi:
    python -m pytest -q
    ```
 
-2. Chạy toàn bộ thí nghiệm mặc định (khoảng 1 phút):
+2. Chạy toàn bộ thí nghiệm mặc định. Chờ lệnh chạy xong trước khi chuyển sang bước chọn cấu hình.
 
    ```bash
    python run_all.py all
@@ -205,7 +203,7 @@ Lệnh sinh một chuỗi tổng hợp vào `runs/` và in đường dẫn. Mở
 
 ## Câu hỏi báo cáo
 
-Sao chép [`report_template.md`](report_template.md) thành `report.md` ở thư mục `av/`, trả lời bằng số đo trong `results.json` và `results/sweep.csv`.
+Sao chép [`report_template.md`](report_template.md) thành `report.md` trong `av/`. Trả lời Q1–Q8 bằng số đo trong `results.json` và `results/*.csv`. Hiển thị tỉ lệ bằng số thập phân hoặc phần trăm và dùng cùng cách trong mỗi bảng. Phần Bonus để trống nếu không làm. Chỉ trả lời Q5b nếu làm Bonus C.
 
 1. **Giai đoạn nào gây nhiều lỗi nhất?** Dùng FN theo giai đoạn và FP theo loại (seed 0–4, easy và hard). Vì sao precision thấp dù recall cao?
 2. **Ngưỡng mặt đường và khoảng cách gom cụm ảnh hưởng thế nào?** Dùng sweep. Tham số nào thay đổi kết quả nhiều hơn? Khoảng cách gom cụm nhỏ và lớn gây ra loại lỗi nào?
@@ -214,9 +212,11 @@ Sao chép [`report_template.md`](report_template.md) thành `report.md` ở thư
 5. **Cái gì hỏng khi có lỗi cảm biến** (hoặc trên dữ liệu thật nếu làm bonus)? Lỗi nào làm recall giảm mạnh nhất?
 6. **Đề xuất cấu hình** chọn theo quy tắc seed 0–2, kèm số đo held-out trên seed 3–4, và **một rủi ro còn lại** khi đưa pipeline này lên xe thật.
 7. **Lệch ngoại tham số camera làm hỏng gì?** Tính tay yaw 2° ở 30 m ≈ 30·tan 2° ≈ 1,05 m, rồi so với lệch pixel và IoU 2D trong `results/extrinsic.csv`. Vì sao quay 2–5° hại hơn tịnh tiến 0,1–0,2 m?
-8. **Hợp nhất camera và LiDAR đổi precision và recall bao nhiêu?** Dùng `results/fusion.csv`, phạm vi trong tầm nhìn camera. Camera ở đây lạc quan thế nào?
+8. **Hợp nhất camera và LiDAR đổi precision và recall bao nhiêu?** Dùng `results/fusion.csv` cho phạm vi trong tầm nhìn camera và giải thích giả định của camera mô phỏng. Báo độ trễ p50/p95 của grid và DBSCAN từ `results.json`.
 
-Bonus C có thêm **Q5b**: cờ tin cậy bắt được lỗi nào, báo động giả bao nhiêu trên dữ liệu sạch?
+Bonus C có thêm **Q5b** về lỗi mà cờ tin cậy phát hiện được và tỉ lệ báo động giả trên dữ liệu sạch.
+
+Chạy `python verify.py` để kiểm nhanh test và các tệp. Trước khi nộp, chạy `python verify.py --rerun` để đo lại các bước tất định, gồm đủ 180 dòng sweep. Lượt này có thể mất vài phút trên CPU. Xem [hướng dẫn nộp](SUBMISSION.md).
 
 ## Bonus (+10)
 
@@ -225,17 +225,12 @@ Chọn một trong bốn (tối đa +10):
 - **Dữ liệu thật:** chạy trên một chuỗi ONCE-style thật (VinFast nếu bạn được cấp theo NDA, hoặc ONCE công khai) và so với dữ liệu tổng hợp. Dữ liệu được đọc từ đường dẫn bạn đưa vào, không chép vào repo:
 
   ```bash
-  python run_all.py pipeline --seq "$VF_ROOT/sequence_01" --labels "$VF_LABELS/sequence_01" --frames 20
+  python run_all.py pipeline --seq "DUONG_DAN_CHUOI" --labels "DUONG_DAN_NHAN" --frames 20
   ```
 
-  <p align="center">
-    <img src="../guide/assets/vf-camera.png" alt="Ảnh camera VinFast có điểm LiDAR và hộp 3D dự đoán" width="100%">
-    <img src="../guide/assets/vf-bev.png" alt="Pipeline trên hai chuỗi VinFast nhìn từ trên xuống" width="100%">
-  </p>
+  Nếu chuỗi có sẵn thư mục nhãn hoặc chưa được cấp nhãn, bỏ `--labels`. Chương trình in số khung có nhãn trên tổng số khung. P/R/mIoU chỉ tính trên khung có nhãn và hiện `N/A` nếu chưa có nhãn. Khi đó bạn vẫn xem được số hộp và thời gian xử lý. Dùng chuỗi có nhãn nếu muốn so chất lượng phát hiện với dữ liệu tổng hợp.
 
-  Pipeline mẫu chạy trên khung đầu của chuỗi 01 và 03 (chưa có nhãn, chỉ có hộp dự đoán). Chuỗi 01 cho 121 hộp, phần lớn là cột, tường, cây: precision trên dữ liệu thật sẽ thấp hơn dữ liệu tổng hợp nhiều. Chuỗi 03 có mặt đường dốc, RANSAC một mặt phẳng xếp nhầm cả điểm của xe gần vào mặt đường. Ảnh do chương trình cung cấp theo thoả thuận bảo mật, không chia sẻ ra ngoài.
-
-  Kết quả tổng hợp ghi vào `runs/real_summary.json` (đã bị `.gitignore`). Trong báo cáo **chỉ ghi số tổng hợp** (P, R, mean IoU, FN theo giai đoạn, thời gian). Không commit file dữ liệu, điểm, nhãn, ảnh hay biểu đồ bạn tự vẽ từ khung hình VinFast.
+  Kết quả tổng hợp nằm ở `runs/real_summary.json`. Khi dùng VinFast, chỉ đưa số tổng hợp vào báo cáo. Giữ dữ liệu và mọi ảnh hoặc biểu đồ từ khung VinFast ngoài repo.
 
 - **Tiêu chí L-shape khác:** cài thêm tiêu chí `"variance"` hoặc `"area"` cho `fit_lshape` và so mean IoU với `"closeness"` trên cùng các cụm.
 - **Bonus C · cờ tin cậy:** cài `reliability_flag` trong `lidarlab/reliability.py` (NORMAL / DEGRADED / UNRELIABLE từ giữ điểm, tỉ lệ inlier mặt đường, tỉ lệ khớp camera). Sau đó `python run_all.py reliability` chọn ngưỡng trên seed 0–2 và báo tỉ lệ cờ trên seed 3–4. Đây là bộ giám sát heuristic, không phải chứng nhận an toàn.
@@ -243,7 +238,13 @@ Chọn một trong bốn (tối đa +10):
 
 ## Mở rộng: ngoại tham số, hợp nhất camera và độ trễ
 
-Ba thí nghiệm nhỏ, mỗi cái chạy riêng được (`python run_all.py extrinsic | fusion | latency`), tất cả nằm trong `all`.
+`python run_all.py all` chạy cả ba thí nghiệm. Để chạy riêng một thí nghiệm, dùng lệnh tương ứng dưới đây.
+
+```bash
+python run_all.py extrinsic
+python run_all.py fusion
+python run_all.py latency
+```
 
 - **Lệch ngoại tham số** (`results/extrinsic.csv`): thêm vào camera một phép quay quanh trục y (yaw) và một tịnh tiến, lưới `dt` {0; 0,1; 0,2} m × yaw {0; 2; 5}°. Đo lệch pixel trung vị, IoU 2D giữa hộp chiếu đúng và hộp chiếu lệch. Mẫu easy: (0,1 m, 2°) lệch khoảng 40 px, IoU 0,44; (0,2 m, 5°) lệch khoảng 97 px, IoU 0,17. Lệch pixel gần như không đổi theo khoảng cách khi yaw là lỗi chính, nhưng lệch trên mặt đất tăng theo khoảng cách (yaw 2° ở 30 m ≈ 30·tan 2° ≈ 1,05 m).
 - **Hợp nhất muộn camera và LiDAR** (`lidarlab/fusion.py`, `results/fusion.csv`): hộp camera (2D) khớp tham lam một-một với hộp LiDAR chiếu lên ảnh bằng `iou_2d` ≥ 0,3. Hộp LiDAR trong tầm nhìn camera mà không có camera xác nhận bị bỏ; hộp ngoài tầm nhìn được giữ nguyên. Mẫu easy, chỉ trong tầm nhìn camera: precision 0,087 → 0,923, recall 0,846 → 0,780. **Camera ở đây lạc quan:** hộp camera sinh từ nhãn thật cộng nhiễu pixel và tỉ lệ bỏ sót, không có phát hiện sai, nên precision tăng mạnh hơn camera thật.

@@ -2,7 +2,7 @@
 
 ## Bài cá nhân và kết quả thực nghiệm
 
-- Mỗi học viên nộp repo cá nhân theo [hướng dẫn nộp](SUBMISSION.md), gồm mã làm TODO, `results.json` và `results/sweep.csv` do mã nộp sinh ra, và `report.md` dùng số đo của chính bài.
+- Mỗi học viên nộp fork public theo [hướng dẫn nộp](SUBMISSION.md), gồm mã TODO, các tệp kết quả và `report.md` dùng số đo của chính bài.
 - Chạy lệnh từ bên trong `av/`. Giữ nguyên cấu trúc thư mục, script và test của lab để Coach chạy lại.
 - Không sửa hay xoá test để làm cho test qua. Không sửa `PIPELINE_DEFAULTS`, danh sách seed hay lưới sweep trong `run_all.py` cho phần bắt buộc. Muốn thử thêm thì dùng tham số dòng lệnh và ghi vào báo cáo.
 - Chọn cấu hình trên seed 0–2, báo cáo trên seed 3–4, theo [rubric](RUBRIC.md).
@@ -14,8 +14,7 @@ Làm theo thông báo của Key Coach cho Day 22 về phạm vi dùng AI, cách 
 
 ## Nộp bài và hạn nộp
 
-- Gửi link repo qua kênh Day 22 do Key Coach thông báo. Mẫu tên và các file cần có nằm trong [SUBMISSION.md](SUBMISSION.md).
-- Hạn mặc định là **23:59 ngày làm lab (08/12/2026), giờ Việt Nam (UTC+7)**. Dùng mốc riêng nếu Key Coach đã thông báo. Mức trừ khi nộp muộn theo quy định của lớp.
+- Nộp URL fork public qua **LMS, mục Day 22**, trước **23:59 ngày 08/12/2026, giờ Việt Nam (UTC+7)**. Xem [hướng dẫn nộp](SUBMISSION.md) để kiểm tên repo và danh sách tệp.
 
 ## Bảo mật và dữ liệu
 

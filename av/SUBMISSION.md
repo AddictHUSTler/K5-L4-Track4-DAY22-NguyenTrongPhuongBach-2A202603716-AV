@@ -1,50 +1,52 @@
-# Nộp bài Day 22 · K5 L3L4 · Track 4 · Nhánh AV
-
-Nộp repo GitHub cá nhân. Giữ cấu trúc lab để Coach chạy lại test và thí nghiệm.
+# Nộp bài Day 22 · Track 4 · Nhánh AV
 
 ## Tên repo
 
-Dùng mẫu `K5-L3L4-Track4-DAY22-HoVaTen-MSSV-AV`. Viết họ tên không dấu, không khoảng trắng, điền mã số học viên vào `MSSV`.
+Đặt tên lúc fork [repo Student](../README.md#bước-0--fork-và-clone). Thay `<Level>` bằng `L3` hoặc `L4`, viết họ tên không dấu, không khoảng trắng và điền mã số học viên vào `MSSV`.
+
+Mẫu `K5-<Level>-Track4-DAY22-HoVaTen-MSSV-AV`. Ví dụ `K5-L4-Track4-DAY22-NguyenVanA-12345-AV`.
 
 ## File nộp
 
 | File | Nội dung |
 |---|---|
-| `av/lidarlab/` | Mã làm TODO 1–8. Giữ các file và test khác của lab. |
-| `av/results.json` | Đầu ra của `python run_all.py all` (thêm `pipeline_*` nếu bạn chạy thêm, ví dụ Patchwork++). |
-| `av/results/sweep.csv` | Đầu ra sweep của `run_all.py all`. |
-| `av/report.md` | Báo cáo theo `report_template.md`, trả lời sáu câu hỏi trong README. |
-| Mã bonus (nếu có) | Ví dụ tiêu chí L-shape mới trong `lidarlab/perception.py`. Bonus dữ liệu thật: chỉ ghi số tổng hợp vào `report.md`. |
+| `av/lidarlab/` | Mã TODO 1–8 và mã bonus nếu có |
+| `av/results.json` | Kết quả chính |
+| `av/results/sweep.csv`, `av/results/extrinsic.csv`, `av/results/fusion.csv` | Các bảng do `python run_all.py all` tạo |
+| `av/report.md` | Q1–Q8 theo [mẫu báo cáo](report_template.md) |
+| `av/results/reliability.csv` | Chỉ thêm nếu làm Bonus C. Trả lời thêm Q5b trong báo cáo. |
 
-**Không commit:** dữ liệu VinFast hay bất kỳ file, điểm, nhãn, ảnh nào lấy từ đó; ảnh hoặc biểu đồ vẽ từ khung hình VinFast; thư mục `runs/`, `data/`, `.venv/`. Số tổng hợp trong báo cáo thì được phép.
+Với VinFast chỉ ghi số tổng hợp trong báo cáo. Giữ dữ liệu, hình minh họa từ VinFast, `runs/` và `.venv/` ngoài bài nộp.
 
-Kiểm tra trước khi nộp, từ bên trong `av/`:
+## Kiểm tra và nộp
+
+Trong thư mục `av/`, chạy `all` để lấy số đo rồi điền Q1–Q8 trong `report.md`. Dùng `python verify.py` để kiểm nhanh hoặc `--rerun` để đo lại đủ 180 dòng sweep và các bước tất định. Cả `all` và lượt kiểm đầy đủ có thể mất vài phút trên CPU.
 
 ```bash
 python run_all.py all
+```
+
+Sau khi điền báo cáo, chạy lệnh dưới đây và sửa các mục `[FAIL]`.
+
+```bash
 python verify.py --rerun
 ```
 
-`verify.py` in một dòng `[PASS]`/`[FAIL]` cho mỗi mục và dòng cuối `N/M mục PASS`. Sửa hết các mục FAIL trước khi nộp.
+Về thư mục gốc của fork, kiểm tra `origin` trỏ về fork của bạn rồi thêm các tệp cần nộp.
 
-## Đẩy repo và gửi link
+```bash
+git remote get-url origin
+git add -- av/lidarlab/ av/results.json av/results/sweep.csv av/results/extrinsic.csv av/results/fusion.csv av/report.md
+```
 
-1. Tạo repo GitHub trống tên như trên. Nếu `origin` đang trỏ về repo đề:
+Nếu làm Bonus C, chạy thêm `git add -- av/results/reliability.csv`. Sau đó kiểm danh sách tệp, commit và push.
 
-   ```bash
-   git remote rename origin upstream
-   git remote add origin https://github.com/TaiKhoan/TenRepo.git
-   ```
+```bash
+git diff --cached --name-only
+git commit -m "Nop bai Day 22 AV"
+git push -u origin HEAD
+```
 
-2. Thêm mã, kết quả và báo cáo, kiểm tra danh sách file rồi commit:
+Nếu Git yêu cầu thông tin tác giả, dùng `git config user.name "Ho Va Ten"` và `git config user.email "EMAIL_GITHUB"` trong repo này. Bạn có thể dùng địa chỉ `noreply` trong cài đặt GitHub.
 
-   ```bash
-   git add -- av/lidarlab/ av/results.json av/results/sweep.csv av/report.md
-   git diff --cached --name-only      # không được có .bin, .jpg, .png ngoài guide/, runs/, data/
-   git commit -m "Nộp bài Day 22 AV"
-   git push -u origin HEAD
-   ```
-
-3. Mở repo trên GitHub để kiểm tra rồi gửi URL vào kênh nhận bài Day 22. Nếu repo riêng tư, cấp quyền xem theo hướng dẫn của lớp.
-
-Hạn mặc định: **23:59 ngày 08/12/2026, giờ Việt Nam (UTC+7)**, trừ khi Key Coach thông báo mốc khác.
+Mở fork **public** để kiểm tra các tệp đã lên GitHub. Gửi URL fork qua **LMS, mục Day 22**, trước **23:59 ngày 08/12/2026, giờ Việt Nam (UTC+7)**.

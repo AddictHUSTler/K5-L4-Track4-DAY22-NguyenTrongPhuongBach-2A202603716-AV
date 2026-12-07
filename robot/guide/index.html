@@ -22,16 +22,11 @@ svg{max-width:100%;height:auto;display:block;margin:10px auto}svg text{fill:var(
 <main>
 <p class="meta">K5 L3L4 · Track 4 · Day 22 · Bài nộp cá nhân · Giảng viên: anh Tín</p>
 <h1>Nhánh Robot · Nhận thức 3D: depth từ camera và LiDAR</h1>
-<p>Bạn viết 7 TODO: chiếu ngược/chiếu xuôi camera, chấm depth theo giao thức KITTI, tách mặt đường bằng RANSAC, gom cụm và chấm box BEV. Sau đó quét tham số, chọn thiết lập trên seed 0–4 và báo số trên seed 5–9. Chạy hoàn toàn trên CPU, không cần tải dữ liệu.</p>
+<p>Bạn làm 9 TODO về camera, depth, stereo và LiDAR. Chọn thiết lập trên seed 0–4, báo kết quả trên seed 5–9. Dữ liệu thực hành có sẵn trong lab.</p>
 <div class="card"><b>Quan trọng:</b> mọi lệnh chạy từ bên trong thư mục <code>robot/</code> của repo Day 22.</div>
 
 <h2>Bước 0 · Cài đặt (10 phút)</h2>
-<pre><code>cd robot
-python -m venv .venv
-source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python tests/test_todos.py</code></pre>
-<p>Starter: 5 test phần có sẵn <span class="ok">PASS</span>, 8 test TODO báo <code>NotImplementedError</code>.</p>
+<p>Cài môi trường theo <a href="../README.md#bước-0--cài-đặt-10-phút">README Robot</a> cho shell của bạn. Lúc chưa điền TODO, 7 test phần có sẵn <span class="ok">PASS</span> và 10 test báo <code>NotImplementedError</code>.</p>
 
 <h2>Bước 1 · Camera (30 phút) · TODO 1–2</h2>
 <svg viewBox="0 0 640 220" role="img" aria-label="Mô hình camera pinhole">
@@ -47,9 +42,9 @@ python tests/test_todos.py</code></pre>
 <table><tr><th>TODO</th><th>Gợi ý</th></tr>
 <tr><td>1 backproject</td><td>Bỏ pixel NaN và ≤ 0, giữ thứ tự theo hàng (<code>np.nonzero</code>).</td></tr>
 <tr><td>2 project_points</td><td>Chỉ điểm z &gt; 0, làm tròn, bỏ điểm ngoài ảnh, z-buffer giữ điểm gần nhất (<code>np.minimum.at</code>), pixel trống = 0.</td></tr></table>
-<pre><code>python run_all.py depth --seed 0</code></pre>
+<pre><code>python -m pytest -q tests/test_todos.py -k "todo1 or todo2"</code></pre>
 
-<h2>Bước 2 · Chấm depth (35 phút) · TODO 3–4</h2>
+<h2>Bước 2 · Chấm depth (30 phút) · TODO 3–4 và 8</h2>
 <svg viewBox="0 0 640 200" role="img" aria-label="Căn chỉnh depth và disparity">
   <line x1="50" y1="170" x2="300" y2="170" class="stroke"/><line x1="50" y1="170" x2="50" y2="20" class="stroke"/>
   <text x="120" y="192">depth thật</text><text x="56" y="30" class="m">pred</text>
@@ -61,6 +56,14 @@ python tests/test_todos.py</code></pre>
   <text x="430" y="70" class="m">thẳng trên disparity</text>
 </svg>
 <p>Mô hình tương đối chỉ đúng tới <code>s·d + t</code> trên inverse depth, nên phải khớp trong không gian disparity. Mô hình metric chỉ cần median (hoặc khớp trên depth). Nhớ kẹp lại <code>[min_depth, max_depth]</code> <b>sau</b> khi nhân median.</p>
+<p>Sau khi hoàn thành TODO 3, 4 và 8, xem bảng depth và sai số 3D theo mét. Dùng điểm thưa để so với cách căn trên ảnh depth dày.</p>
+<pre><code>python run_all.py depth --seed 0
+python run_all.py sparse</code></pre>
+
+<h3>Stereo và TUM · TODO 9</h3>
+<p>Đổi disparity thành depth, chọn cấu hình SGBM trên seed 0–4 rồi báo trên seed 5–9. Với TUM, so sánh nội suy nearest và linear ở ba mật độ điểm.</p>
+<pre><code>python run_all.py stereo
+python run_all.py tum</code></pre>
 
 <h2>Bước 3 · LiDAR (45 phút) · TODO 5–7</h2>
 <svg viewBox="0 0 640 210" role="img" aria-label="Pipeline LiDAR">
@@ -91,14 +94,15 @@ python run_all.py ground --seeds 5 6 7 8 9</code></pre>
 <p class="warn">F1 cao nhất trên box nhãn không thấy vật thấp không có nhãn. Xem cột <code>low_obstacle_points_lost</code> trước khi chọn.</p>
 
 <h2>Bước 5 · Báo cáo (30 phút)</h2>
-<pre><code>cp report_template.md report.md
-python verify.py --rerun</code></pre>
-<p>Trả lời 5 câu bằng số trong <code>results.json</code> và <code>results/sweep.csv</code>.</p>
+<p>Sao chép <a href="../report_template.md">mẫu báo cáo</a> thành <code>report.md</code> và trả lời 6 câu bằng số trong <code>results.json</code> và các bảng CSV. Kiểm bài trước khi nộp.</p>
+<pre><code>python verify.py --rerun</code></pre>
+<p>Đẩy đủ tệp lên fork public theo <a href="../SUBMISSION.md">hướng dẫn nộp</a> và gửi URL qua LMS, mục Day 22. <a href="../RUBRIC.md">Xem rubric</a>.</p>
 
 <h2>Bonus (+10)</h2>
 <pre><code>python -m pip install torch transformers
 python run_all.py depth --predictor hf --out results/depth_hf.json
-python run_all.py depth --predictor hf --metric --model depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf --out results/depth_hf_metric.json</code></pre>
+python run_all.py depth --predictor hf --metric --model depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf --out results/depth_hf_metric.json
+python run_all.py tum --predictor hf</code></pre>
 <p>Hoặc chạy LiDAR thật (KITTI/VinFast, ≥ 20 khung). <b>Không commit file VinFast hay ảnh vẽ từ khung VinFast.</b> Chỉ đưa số tổng hợp vào báo cáo.</p>
 </main>
 <script>

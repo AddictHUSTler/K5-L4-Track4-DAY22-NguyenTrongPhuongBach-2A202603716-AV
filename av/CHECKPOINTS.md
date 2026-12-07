@@ -22,13 +22,13 @@ Chạy mọi lệnh từ bên trong `av/`, trong môi trường `.venv` của la
 ## 1:40–2:20 · Chiếu camera, sweep, chọn cấu hình
 
 - Xong TODO 7 và TODO 8 (`iou_2d` trong `lidarlab/fusion.py`). `python -m pytest -q` PASS toàn bộ.
-- `python run_all.py all` chạy xong (khoảng 1 phút). Có `results.json`, `results/sweep.csv`, `results/extrinsic.csv`, `results/fusion.csv`, `results/reliability.csv`. Chạy riêng: `python run_all.py extrinsic | fusion | latency | reliability`.
+- `python run_all.py all` tạo `results.json`, `results/sweep.csv`, `results/extrinsic.csv` và `results/fusion.csv`. Lệnh có thể mất vài phút. Chỉ Bonus C cần thêm `results/reliability.csv`.
 - `python run_all.py select`: ghi lại cấu hình chọn trên seed 0–2 và số đo trên seed 3–4 cho easy và hard.
 - Tuỳ chọn: `python run_all.py viewer` và mở `viewer/realdata.html`.
 
 ## 2:20–3:00 · Báo cáo và kiểm tra
 
-- Chép `report_template.md` thành `report.md`, trả lời các câu hỏi (Q1–Q6, Q5b, Q7, Q8) bằng số đo.
-- `python verify.py --rerun`: tất cả mục PASS.
-- Kiểm tra danh sách file theo [SUBMISSION.md](SUBMISSION.md). Không thêm dữ liệu VinFast hay ảnh vẽ từ đó (ảnh `guide/assets/vf-*.png` có sẵn thì giữ nguyên).
-- Bonus (nếu còn thời gian hoặc làm sau buổi): dữ liệu thật hoặc tiêu chí L-shape khác.
+- Chép `report_template.md` thành `report.md` và trả lời Q1–Q8 bằng số đo. Giữ Q5b nếu làm Bonus C.
+- `python verify.py --rerun`: tất cả mục PASS, gồm đối chiếu 180 dòng sweep. Dành vài phút cho lượt chạy này.
+- Kiểm tra danh sách file theo [SUBMISSION.md](SUBMISSION.md), rồi nộp URL fork public qua LMS, mục Day 22.
+- Nếu làm bonus, chọn một trong [bốn lựa chọn](README.md#bonus-10).

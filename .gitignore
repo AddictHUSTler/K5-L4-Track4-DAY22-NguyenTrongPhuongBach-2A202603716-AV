@@ -8,8 +8,21 @@ runs/
 *.jpg
 *.jpeg
 *.png
-!guide/**/*.png
-!guide/*.png
+!guide/assets/av-bev.png
+!guide/assets/avsim-camera.png
+!guide/assets/avsim-data.png
+!guide/assets/avsim-fusion.png
+!guide/assets/avsim-ghost.png
+!guide/assets/avsim-ground.png
+!guide/assets/robot-depth.png
+!guide/assets/robot-lidar.png
+!guide/assets/sim-g1.png
+!guide/assets/sim-panda.png
+*.webp
+*.gif
+*.bmp
+*.tif
+*.tiff
 # environments and caches
 .venv/
 __pycache__/

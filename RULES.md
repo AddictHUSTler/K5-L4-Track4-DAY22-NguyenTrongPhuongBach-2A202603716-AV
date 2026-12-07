@@ -4,7 +4,7 @@
 
 ## Bài cá nhân
 
-- Mỗi học viên nộp một repo riêng, cho **một** nhánh. Code TODO, kết quả và báo cáo là của bạn.
+- Mỗi học viên nộp một fork public cho **một** nhánh. Code TODO, kết quả và báo cáo là của bạn.
 - Mọi số trong báo cáo phải lấy từ file kết quả do code nộp sinh ra. Không sửa tay file kết quả.
 - Không sửa hay xoá test, không sửa `verify.py`, không đổi seed hay lưới quét bắt buộc trong `run_all.py`.
 
@@ -14,7 +14,7 @@ Làm theo thông báo của Key Coach cho Day 22 về phạm vi dùng AI và m�
 
 ## Hạn nộp
 
-**23:59 ngày làm lab (08/12/2026), giờ Việt Nam (UTC+7)**, trừ khi Key Coach thông báo mốc khác. Nộp muộn theo quy định của lớp.
+Nộp URL fork qua **LMS, mục Day 22**, trước **23:59 ngày 08/12/2026, giờ Việt Nam (UTC+7)**. Nộp muộn theo quy định của lớp.
 
 ## Dữ liệu và bảo mật
 
