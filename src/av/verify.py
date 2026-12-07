@@ -264,7 +264,7 @@ def check_report(explicit: Path | None):
     check("báo cáo cá nhân không còn ô <điền> trong phần bắt buộc", "<điền" not in required)
 
 
-def rerun_sweep(submitted):
+def rerun_sweep(submitted) -> bool:
     from run_all import SWEEP_FIELDS, iter_sweep
 
     timing = {"ms_per_frame", "ms_p50", "ms_p95"}
@@ -275,9 +275,8 @@ def rerun_sweep(submitted):
                 mismatch = close(fresh[field], recorded[field], field)
                 if mismatch:
                     config = ", ".join(f"{k}={fresh[k]}" for k in SWEEP_CONFIG)
-                    check(message, False, f"{config}: {mismatch}")
-                    return
-    check(message, True)
+                    return check(message, False, f"{config}: {mismatch}")
+    return check(message, True)
 
 
 def rerun(res):
@@ -319,11 +318,10 @@ def main(argv=None):
         res = check_results()
         sweep = check_csv(res)
         check_extensions(res)
+        can_rerun = a.rerun and res is not None and sweep is not None and all(checks)
         check_report(a.report)
-        if a.rerun and res and all(checks):
-            rerun_sweep(sweep)
-            if all(checks):
-                rerun(res)
+        if can_rerun and rerun_sweep(sweep):
+            rerun(res)
     except NotImplementedError as exc:
         check("rerun", False, f"chưa làm {exc}")
     except (AttributeError, KeyError, TypeError, ValueError, OSError) as exc:
