@@ -4,7 +4,7 @@ Chấm nhánh học viên đã chọn. Điểm tối đa gồm 100 điểm bắt
 
 ## Robot
 
-**K5 L3L4 · Track 4 · Day 22 · Bài nộp cá nhân.** Điền đủ sáu mục đánh số trong [mẫu báo cáo](report/robot_template.md), rồi chạy `python verify.py --rerun` trong `src/robot/` trước khi nộp. Coach đối chiếu lời giải thích và số đo trong báo cáo.
+**K5 L3L4 · Track 4 · Day 22 · Bài nộp cá nhân.** Điền đủ sáu mục đánh số trong [mẫu báo cáo](report/individual/robot_template.md), rồi chạy `python verify.py --rerun` trong `src/robot/` trước khi nộp. Coach đối chiếu lời giải thích và số đo trong báo cáo.
 
 | Hạng mục | Điểm | Cách chấm |
 |---|---:|---|

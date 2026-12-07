@@ -15,7 +15,7 @@ Nếu terminal đang ở `src/robot/` hoặc `src/av/`, chạy `cd ../..` để 
 
 ## Báo cáo cá nhân
 
-Từ thư mục gốc của repo, chép mẫu [Robot](report/robot_template.md) hoặc [AV](report/av_template.md) thành `report/individual/MSSV_HoTen.md`, ví dụ `report/individual/12345_NguyenVanA.md`. Thay `MSSV_HoTen.md` trong các lệnh bên dưới bằng tên tệp thật. Checker tự tìm một báo cáo đã đặt tên đúng trong thư mục này. Giữ các tiêu đề đánh số của mẫu (sáu câu Robot hoặc tám câu AV) và thay các ô `<điền>` bằng câu trả lời và số đo.
+Từ thư mục gốc của repo, chép mẫu [Robot](report/individual/robot_template.md) hoặc [AV](report/individual/av_template.md) thành tệp mới `report/individual/MSSV_HoTen.md`, ví dụ `report/individual/12345_NguyenVanA.md`. Thay `MSSV_HoTen.md` trong các lệnh bên dưới bằng tên tệp thật. Checker tự tìm một báo cáo đã đặt tên đúng trong thư mục này. Giữ các tiêu đề đánh số của mẫu (sáu câu Robot hoặc tám câu AV) và thay các ô `<điền>` bằng câu trả lời và số đo.
 
 ## Robot
 

@@ -6,6 +6,7 @@ import re
 
 
 REPORT_NAME = re.compile(r"[A-Za-z0-9]+_[A-Za-z][A-Za-z0-9]*\.md")
+REPORT_TEMPLATE_NAMES = {"robot_template.md", "av_template.md"}
 
 
 def find_report(repo_root: Path, explicit: Path | None = None) -> Path:
@@ -15,10 +16,13 @@ def find_report(repo_root: Path, explicit: Path | None = None) -> Path:
         return explicit
 
     folder = repo_root / "report" / "individual"
-    reports = sorted(path for path in folder.glob("*.md") if path.is_file())
+    reports = sorted(
+        path for path in folder.glob("*.md")
+        if path.is_file() and path.name not in REPORT_TEMPLATE_NAMES
+    )
     if len(reports) != 1:
         raise ValueError(
-            f"Cần đúng một báo cáo tại report/individual/MSSV_HoTen.md, hiện có {len(reports)} tệp .md"
+            f"Cần đúng một báo cáo tại report/individual/MSSV_HoTen.md, hiện có {len(reports)} tệp báo cáo"
         )
     report = reports[0]
     if not REPORT_NAME.fullmatch(report.name) or report.name == "MSSV_HoTen.md":

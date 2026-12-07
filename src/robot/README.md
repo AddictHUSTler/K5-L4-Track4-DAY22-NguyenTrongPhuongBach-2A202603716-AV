@@ -217,7 +217,7 @@ Ghi cặp tham số và số đo từ `results/ground_choice.json` ở câu 6, r
 
 ## Bước 5 · Báo cáo (30 phút)
 
-Chép [mẫu Robot](../../report/robot_template.md) vào `report/individual/MSSV_HoTen.md` tính từ gốc repo. Trả lời sáu câu hỏi bằng số trong `results.json` và `results/*.csv` của nhánh Robot. Bạn có thể dùng dấu chấm hoặc dấu phẩy thập phân trong báo cáo.
+Chép [mẫu Robot](../../report/individual/robot_template.md) vào `report/individual/MSSV_HoTen.md` tính từ gốc repo. Trả lời sáu câu hỏi bằng số trong `results.json` và `results/*.csv` của nhánh Robot. Bạn có thể dùng dấu chấm hoặc dấu phẩy thập phân trong báo cáo.
 
 1. **Depth và median scaling.** So hàng `none` và `median` của predictor `noisy`. Dùng `xyz_after_lsq.xyz_p95_m`: robot sai tối đa bao nhiêu mét với 95 % điểm? Vì sao phải nhân median khi chấm, và vì sao số sau median scaling không phải là độ chính xác khi chạy thật?
 2. **Mô hình tương đối và điểm thưa.** So bốn hàng của predictor `relative`; giải thích vì sao `lsq_disparity` tốt hơn hẳn. (2b) Theo `sparse_align`, AbsRel và `xyz_p95_m` đổi thế nào khi chỉ có 7,5 / 3,8 / 1,9 % pixel LiDAR? Vì sao kết luận này có thể không giữ trên dữ liệu thật?

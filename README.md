@@ -77,7 +77,7 @@ flowchart LR
     A --> R["2:20 Báo cáo<br/>verify.py --rerun"]
 ```
 
-Xem các mốc và cách tự kiểm của [Robot](CHECKPOINTS.md#robot) hoặc [AV](CHECKPOINTS.md#av).
+Xem [cách chạy mã](src/README.md), các mốc và cách tự kiểm của [Robot](CHECKPOINTS.md#robot) hoặc [AV](CHECKPOINTS.md#av).
 
 ## Tài liệu từng nhánh
 
@@ -113,10 +113,10 @@ RUBRIC.md            tiêu chí chấm theo nhánh
 RULES.md              quy tắc chung cho cả hai nhánh
 SUBMISSION.md        tên repo, file cần nộp và lệnh kiểm
 docs/index.html      hướng dẫn trực quan cho hai nhánh
+src/README.md        cách chạy mã của hai nhánh
 src/robot/           mã Robot, test, run_all.py và verify.py
 src/av/              mã AV, test, run_all.py và verify.py
-report/              mẫu báo cáo Robot và AV
-report/individual/   báo cáo cá nhân MSSV_HoTen.md
+report/individual/   mẫu Robot, AV và báo cáo cá nhân MSSV_HoTen.md
 ```
 
 <details>
