@@ -38,9 +38,13 @@ Chấm nhánh học viên đã chọn. Điểm tối đa gồm 100 điểm bắt
 - Chọn cấu hình bằng seed 0–2 (dev) và báo số đo cuối trên seed 3–4 (held-out). Nếu chọn theo F1, dùng kết quả held-out của `python run_all.py select`.
 - Nếu dùng tiêu chí khác, ghi tiêu chí và cấu hình đã chọn ở Q6. Khi chấm, dùng `results/sweep.csv` sau khi checker xác minh kết quả. Lọc đúng mức `easy` hoặc `hard`, thuật toán gom cụm, `cluster_dist` và `ground_dist` của cấu hình đã báo. Lấy trung bình precision, recall và mean IoU của hai dòng seed 3 và 4 để đối chiếu với báo cáo. Tính F1 từ precision và recall trung bình.
 - Với dữ liệu thật: nếu chọn tham số trên chính các khung hình đem báo cáo, phải ghi rõ điều đó trong báo cáo.
-- Coach đối chiếu số đo và nội dung Q1–Q8 với kết quả. Checker kiểm tệp, số trong phần trả lời từng câu Q1–Q8 và các ô điền còn sót. Lệnh `--rerun` chạy lại các bước tất định; độ trễ chỉ đối chiếu trong cùng lượt chạy vì phụ thuộc máy.
+- Coach đối chiếu số đo và nội dung Q1–Q8 với kết quả. Checker kiểm tệp, số trong phần trả lời Q1–Q8 và các ô điền còn sót. Với Q7, checker kiểm riêng kết quả tính tay và số đo thực nghiệm. Lệnh `--rerun` chạy lại các bước tất định; độ trễ chỉ đối chiếu trong cùng lượt chạy vì phụ thuộc máy.
+
+### So số đo để áp trần 60
+
+Đổi precision, recall và mean IoU về thang 0–1 trước khi so. Nếu ghi phần trăm, chia cho 100. Làm tròn cả số báo cáo và số đối chiếu đến 4 chữ số thập phân. Nếu số nằm đúng giữa hai giá trị, làm tròn lên. Lấy độ lệch tuyệt đối của hai số đã làm tròn. Ví dụ, nếu số đối chiếu là 0,6751005 thì 0,6701 lệch đúng 0,0050, còn 0,6700 lệch 0,0051.
 
 **Trần 60 điểm** nếu một trong hai điều sau xảy ra:
 
-1. Số P / R / mean IoU trong báo cáo sai quá 0,005 sau khi làm tròn so với số đối chiếu của đúng cấu hình và tập đánh giá đã báo, hoặc `verify.py --rerun` báo FAIL ở bước rerun.
+1. Có chỉ số precision, recall hoặc mean IoU lệch quá 0,0050 so với số đối chiếu của đúng cấu hình và tập đánh giá đã báo, hoặc `verify.py --rerun` báo FAIL ở bước rerun.
 2. Cấu hình được chọn bằng số đo của seed 3–4 (hoặc bằng nhãn của chính các khung hình thật đem báo cáo) mà báo cáo không nói rõ.

@@ -102,7 +102,7 @@ Bản đầy đủ: [quy tắc chung](RULES.md) và quy tắc riêng của nhán
 
 ## Nộp bài
 
-Chỉ nộp **một** nhánh. Lưu báo cáo tại `report/individual/MSSV_HoTen.md` và đẩy đủ tệp theo [hướng dẫn nộp](SUBMISSION.md). Gửi URL fork **public** qua **LMS, mục Day 22**, trước **23:59 ngày 08/12/2026, giờ Việt Nam (UTC+7)**.
+Chỉ nộp **một** nhánh. Lưu báo cáo tại `report/individual/MSSV_HoTen.md` và đẩy tệp theo [hướng dẫn nộp](SUBMISSION.md). Nếu còn thiếu phần nào, xem [cách nộp bài chưa hoàn thành](SUBMISSION.md#nộp-bài-chưa-hoàn-thành). Gửi URL fork **public** qua **LMS, mục Day 22**, trước **23:59 ngày 08/12/2026, giờ Việt Nam (UTC+7)**.
 
 ## Bản đồ repo
 

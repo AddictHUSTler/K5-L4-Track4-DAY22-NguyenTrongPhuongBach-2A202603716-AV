@@ -25,6 +25,7 @@ SWEEP_CSV = os.path.join(ROOT, "results", "sweep.csv")
 TOP_KEYS = ("pipeline", "boxes", "failures", "faults", "sweep", "meta")
 SWEEP_CONFIG = ("setting", "seed", "ground_dist", "cluster", "cluster_dist")
 TOL = 1e-6
+REPORT_NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)?")
 
 checks = []
 
@@ -213,6 +214,24 @@ def check_extensions(res):
         check(f"results/{name}: đúng cột và khớp số đo trong results.json", mismatch is None, mismatch or "")
 
 
+def has_q7_measurements(body: str) -> bool:
+    calculation = re.search(r"(?im)^[ \t]*(?:[-*][ \t]+)?Kết quả tính tay \(m\):[ \t]*([^\n]*)", body)
+    experiment = re.search(r"(?im)^[ \t]*(?:[-*][ \t]+)?Số đo thực nghiệm:[ \t]*([^\n]*)", body)
+    if calculation or experiment:
+        if not calculation or not experiment or not REPORT_NUMBER.match(calculation[1]):
+            return False
+    else:
+        # The previous template put the result and the CSV readings in one paragraph.
+        calculation = re.search(r"≈[ \t]*\d+(?:[.,]\d+)?[ \t]*m\b", body)
+        experiment = re.search(r"(?i)Số đo từ [^\n]*extrinsic\.csv[^\n]*5°\):[ \t]*([^\n]*)", body)
+        if not calculation or not experiment:
+            return False
+
+    # Configuration labels identify the two experiments and are not measurements.
+    readings = re.sub(r"\(\s*0[.,][12]\s*m\s*,\s*(?:2|5)(?:[.,]0+)?\s*°\s*\)", "", experiment[1])
+    return REPORT_NUMBER.search(readings) is not None
+
+
 def check_report(explicit: Path | None):
     try:
         text = find_report(Path(ROOT).parents[1], explicit).read_text(encoding="utf-8-sig")
@@ -235,10 +254,13 @@ def check_report(explicit: Path | None):
             body = re.split(r"^[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*)?Q5b\b", body,
                             maxsplit=1, flags=re.IGNORECASE | re.MULTILINE)[0]
         body = re.sub(r"(?m)^[ \t]*\d+[.)][ \t]+", "", body)
-        if not re.search(r"(?<![\w.])\d+(?:[.,]\d+)?", body):
+        has_measurements = has_q7_measurements(body) if question == "7" else REPORT_NUMBER.search(body)
+        if not has_measurements:
             without_measurements.append(f"Q{question}")
-    check("báo cáo cá nhân có số đo trong phần trả lời Q1–Q8", not without_measurements,
-          "thiếu số đo ở " + ", ".join(without_measurements) if without_measurements else "")
+    detail = "thiếu số đo ở " + ", ".join(without_measurements) if without_measurements else ""
+    if "Q7" in without_measurements:
+        detail += ". Kiểm tra hai dòng Kết quả tính tay (m) và Số đo thực nghiệm"
+    check("báo cáo cá nhân có số đo trong phần trả lời Q1–Q8", not without_measurements, detail)
     check("báo cáo cá nhân không còn ô <điền> trong phần bắt buộc", "<điền" not in required)
 
 

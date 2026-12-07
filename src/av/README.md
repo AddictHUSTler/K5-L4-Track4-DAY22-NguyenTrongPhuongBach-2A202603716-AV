@@ -205,7 +205,7 @@ Lệnh sinh một chuỗi tổng hợp vào `runs/` và in đường dẫn. Mở
 
 ## Câu hỏi báo cáo
 
-Chép [mẫu AV](../../report/individual/av_template.md) vào `report/individual/MSSV_HoTen.md` tính từ gốc repo. Giữ tám tiêu đề đánh số và trả lời Q1–Q8 bằng số đo trong `results.json` và `results/*.csv` của nhánh AV. Dùng cùng cách ghi tỉ lệ trong mỗi bảng. Phần Bonus để trống nếu không làm. Chỉ trả lời Q5b nếu làm Bonus C.
+Chép [mẫu AV](../../report/individual/av_template.md) vào `report/individual/MSSV_HoTen.md` tính từ gốc repo. Giữ tám tiêu đề đánh số và trả lời Q1–Q8 bằng số đo trong `results.json` và `results/*.csv` của nhánh AV. Ở Q7, giữ hai nhãn trong mẫu và ghi số ngay sau mỗi nhãn. Dùng cùng cách ghi tỉ lệ trong mỗi bảng. Phần Bonus để trống nếu không làm. Chỉ trả lời Q5b nếu làm Bonus C.
 
 1. **Giai đoạn nào gây nhiều lỗi nhất?** Dùng FN theo giai đoạn và FP theo loại (seed 0–4, easy và hard). Vì sao precision thấp dù recall cao?
 2. **Ngưỡng mặt đường và khoảng cách gom cụm ảnh hưởng thế nào?** Dùng sweep. Tham số nào thay đổi kết quả nhiều hơn? Khoảng cách gom cụm nhỏ và lớn gây ra loại lỗi nào?

@@ -39,9 +39,21 @@ python src/av/verify.py --rerun
 git add -- src/av/lidarlab/ src/av/results.json src/av/results/sweep.csv src/av/results/extrinsic.csv src/av/results/fusion.csv report/individual/MSSV_HoTen.md
 ```
 
+## Nộp bài chưa hoàn thành
+
+Nếu chưa làm xong, vẫn gửi URL fork public qua LMS trước hạn. Trong báo cáo, ghi phần đã làm và phần còn thiếu. Coach chấm các phần có bằng chứng theo rubric.
+
+Từ thư mục gốc, thêm từng tệp mã đã sửa, báo cáo và các tệp kết quả đã sinh. Lệnh sau dành cho bài Robot mới hoàn thành phần camera. Thay `MSSV_HoTen.md` bằng tên tệp thật.
+
+```bash
+git add -- src/robot/perc3d/camera.py report/individual/MSSV_HoTen.md
+```
+
+Với AV, chọn tệp đã làm trong `src/av/lidarlab/`. Khi đã thêm các tệp hiện có, làm tiếp bước push và gửi link bên dưới.
+
 ## Push và gửi link
 
-Sửa các mục `[FAIL]` trước khi push. Nếu PowerShell chặn chạy script kích hoạt môi trường, thay `python` trong các lệnh tại thư mục gốc bằng `.\src\robot\.venv\Scripts\python.exe` hoặc `.\src\av\.venv\Scripts\python.exe`, tùy nhánh.
+Nếu đã làm đủ bài, xử lý các mục `[FAIL]` trước khi push. Nếu PowerShell chặn chạy script kích hoạt môi trường, thay `python` trong các lệnh tại thư mục gốc bằng `.\src\robot\.venv\Scripts\python.exe` hoặc `.\src\av\.venv\Scripts\python.exe`, tùy nhánh.
 
 Kiểm tra `origin` trỏ về fork của bạn và danh sách tệp chỉ gồm phần cần nộp. Giữ dữ liệu VinFast, hình vẽ từ VinFast, `runs/` và `.venv/` ngoài bài nộp. Chỉ ghi số tổng hợp từ VinFast trong báo cáo.
 
