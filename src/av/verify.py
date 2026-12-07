@@ -22,6 +22,7 @@ from day22_submission import find_report, numbered_report_sections  # noqa: E402
 
 RESULTS = os.path.join(ROOT, "results.json")
 SWEEP_CSV = os.path.join(ROOT, "results", "sweep.csv")
+BONUS_C_TEST = "tests/test_extensions.py::test_reliability_flag_bonus_c"
 TOP_KEYS = ("pipeline", "boxes", "failures", "faults", "sweep", "meta")
 SWEEP_CONFIG = ("setting", "seed", "ground_dist", "cluster", "cluster_dist")
 TOL = 1e-6
@@ -73,11 +74,13 @@ def close(a, b, path=""):
     return None if a == b else f"{path}: {a!r} vs {b!r}"
 
 
-def run_tests():
-    r = subprocess.run([sys.executable, "-X", "utf8", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"],
+def run_tests(*, bonus_c=False):
+    selection = [BONUS_C_TEST] if bonus_c else ["tests", f"--deselect={BONUS_C_TEST}"]
+    r = subprocess.run([sys.executable, "-X", "utf8", "-m", "pytest", "-q", "-p", "no:cacheprovider", *selection],
                        cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     tail = (r.stdout.strip().splitlines() or ["(no output)"])[-1]
-    check("pytest: tất cả test đều pass", r.returncode == 0, tail)
+    label = "Bonus C: pytest" if bonus_c else "pytest: test bắt buộc"
+    return check(label, r.returncode == 0, tail)
 
 
 def check_results():
@@ -91,7 +94,8 @@ def check_results():
         return None
     missing = [k for k in TOP_KEYS if k not in res]
     check("results.json có đủ khoá " + ", ".join(TOP_KEYS), not missing, f"thiếu {missing}" if missing else "")
-    check("results.json: mọi số đều hữu hạn (không NaN/inf)", all_finite(res))
+    core = {key: value for key, value in res.items() if key != "reliability"}
+    check("results.json: số liệu bắt buộc hữu hạn (không NaN/inf)", all_finite(core))
     p = res.get("pipeline", {})
     s = p.get("summary", {})
     need = ("tp", "fp", "fn", "precision", "recall", "mean_iou", "recall_0.5", "recall_1", "recall_2", "recall_4")
@@ -167,13 +171,14 @@ def check_csv(res):
 
 
 def check_extensions(res):
-    """Extrinsic / fusion / latency / reliability sections (added after the first release; schema and sanity only)."""
+    """Check the required extrinsic, fusion and latency outputs."""
     if not res:
         return
-    from run_all import EXTRINSIC_FIELDS, FUSION_FIELDS, RELIABILITY_FIELDS  # noqa: PLC0415
-    have = [k for k in ("extrinsic", "fusion", "latency", "reliability") if k in res]
-    check("results.json có extrinsic, fusion, latency, reliability", len(have) == 4,
-          "" if len(have) == 4 else f"thiếu {[k for k in ('extrinsic', 'fusion', 'latency', 'reliability') if k not in have]}; chạy: python run_all.py all")
+    from run_all import EXTRINSIC_FIELDS, FUSION_FIELDS  # noqa: PLC0415
+
+    missing = [key for key in ("extrinsic", "fusion", "latency") if key not in res]
+    check("results.json có extrinsic, fusion, latency", not missing,
+          f"thiếu {missing}, chạy python run_all.py all" if missing else "")
     ex = res.get("extrinsic", {}).get("rows", [])
     zero = [r for r in ex if r["dt_m"] == 0 and r["yaw_deg"] == 0]
     check("extrinsic: dt=0, yaw=0 cho sai số 0 px và IoU 2D = 1", bool(zero) and all(r["px_median"] == 0 and r["mean_iou_2d"] == 1 for r in zero))
@@ -189,29 +194,46 @@ def check_extensions(res):
     lat = res.get("latency", {}).get("rows", [])
     check("latency: mean/p50/p95 dương và p50 <= p95 cho grid và dbscan",
           len(lat) == 4 and all(0 < r["ms_p50"] <= r["ms_p95"] and r["ms_mean"] > 0 for r in lat))
-    rel = res.get("reliability", {})
-    if rel.get("status") == "not_implemented":
+    check_output_csv("extrinsic.csv", EXTRINSIC_FIELDS, {"setting"}, ex)
+    check_output_csv("fusion.csv", FUSION_FIELDS, {"setting", "scope"}, fu)
+
+
+def check_output_csv(name, fields, text_fields, expected):
+    path = os.path.join(ROOT, "results", name)
+    try:
+        rows = read_csv(path, fields, text_fields)
+        mismatch = close(rows, expected, name)
+    except (OSError, ValueError) as exc:
+        mismatch = str(exc)
+    return check(f"results/{name}: đúng cột và khớp số đo trong results.json", mismatch is None, mismatch or "")
+
+
+def check_bonus_c(res):
+    """Return whether the submitted Bonus C artifacts are ready for replay."""
+    from run_all import RELIABILITY_FIELDS  # noqa: PLC0415
+
+    rel = res.get("reliability")
+    has_csv = os.path.isfile(os.path.join(ROOT, "results", "reliability.csv"))
+    if not has_csv and ("reliability" not in res or rel == {"status": "not_implemented"}):
         print("[INFO] reliability: Bonus C chưa làm — bỏ qua kiểm tra chi tiết")
-    else:
-        rr = rel.get("rows", [])
-        check("reliability: có ngưỡng, độ nhạy theo từng lỗi trên seed 3-4, và tỉ lệ báo động giả trên dữ liệu sạch",
-              rel.get("status") == "ok" and len(rr) >= 8 and "false_alarm_clean_easy_held" in rel
-              and rel.get("tuned_on_seeds") == [0, 1, 2] and rel.get("reported_on_seeds") == [3, 4]
-              and all(0 <= r["held_flagged"] <= 1 for r in rr))
-    for key, name, fields, text_fields in (
-        ("extrinsic", "extrinsic.csv", EXTRINSIC_FIELDS, {"setting"}),
-        ("fusion", "fusion.csv", FUSION_FIELDS, {"setting", "scope"}),
-        ("reliability", "reliability.csv", RELIABILITY_FIELDS, {"condition"}),
-    ):
-        if key == "reliability" and rel.get("status") == "not_implemented":
-            continue
-        path = os.path.join(ROOT, "results", name)
-        try:
-            rows = read_csv(path, fields, text_fields)
-            mismatch = close(rows, res.get(key, {}).get("rows"), name)
-        except (OSError, ValueError) as exc:
-            mismatch = str(exc)
-        check(f"results/{name}: đúng cột và khớp số đo trong results.json", mismatch is None, mismatch or "")
+        return False
+
+    try:
+        rows = rel.get("rows")
+        valid = (
+            rel.get("status") == "ok"
+            and isinstance(rows, list) and len(rows) >= 8
+            and "false_alarm_clean_easy_held" in rel
+            and rel.get("tuned_on_seeds") == [0, 1, 2] and rel.get("reported_on_seeds") == [3, 4]
+            and all_finite(rel) and all(0 <= row["held_flagged"] <= 1 for row in rows)
+        )
+    except (AttributeError, KeyError, TypeError, OverflowError):
+        valid = False
+
+    if not check("Bonus C: kết quả có độ nhạy trên seed 3–4 và tỉ lệ báo động giả", valid,
+                 "kiểm tra mục reliability trong results.json" if not valid else ""):
+        return False
+    return check_output_csv("reliability.csv", RELIABILITY_FIELDS, {"condition"}, rows)
 
 
 def has_q7_measurements(body: str) -> bool:
@@ -279,7 +301,7 @@ def rerun_sweep(submitted) -> bool:
     return check(message, True)
 
 
-def rerun(res):
+def rerun(res, *, bonus_c=False):
     import run_all as R  # noqa: PLC0415
     cfg = res["pipeline"]["config"]
     if cfg.get("seq") != "synthetic":
@@ -300,9 +322,16 @@ def rerun(res):
         check("rerun: extrinsic cho cùng kết quả (tất định)", m is None, m or "")
         m = close(R.run_fusion(cache, verbose=False, write_results=False)["rows"], res["fusion"]["rows"], "fusion")
         check("rerun: fusion cho cùng kết quả (tất định)", m is None, m or "")
-        if res.get("reliability", {}).get("status") == "ok":
-            m = close(R.run_reliability(cache, verbose=False, write_results=False), res["reliability"], "reliability")
-            check("rerun: reliability (ngưỡng + độ nhạy) cho cùng kết quả", m is None, m or "")
+        if bonus_c:
+            label = "Bonus C chạy lại: ngưỡng và độ nhạy cho cùng kết quả"
+            try:
+                fresh = R.run_reliability(cache, verbose=False, write_results=False)
+                mismatch = close(fresh, res["reliability"], "reliability")
+            except Exception as exc:
+                # Errors in learner-written bonus code belong to the bonus check.
+                check(label, False, str(exc))
+            else:
+                check(label, mismatch is None, mismatch or "")
 
 
 def main(argv=None):
@@ -320,8 +349,11 @@ def main(argv=None):
         check_extensions(res)
         can_rerun = a.rerun and res is not None and sweep is not None and all(checks)
         check_report(a.report)
+        bonus_c = check_bonus_c(res) if res else False
+        if bonus_c and not a.no_tests:
+            bonus_c = run_tests(bonus_c=True)
         if can_rerun and rerun_sweep(sweep):
-            rerun(res)
+            rerun(res, bonus_c=bonus_c)
     except NotImplementedError as exc:
         check("rerun", False, f"chưa làm {exc}")
     except (AttributeError, KeyError, TypeError, ValueError, OSError) as exc:

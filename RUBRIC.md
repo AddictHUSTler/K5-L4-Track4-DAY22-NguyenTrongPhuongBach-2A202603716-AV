@@ -26,19 +26,19 @@ Chấm nhánh học viên đã chọn. Điểm tối đa gồm 100 điểm bắt
 
 | Điểm | Tiêu chí và bằng chứng |
 |---|---|
-| 30 | Các TODO 1–8 trong mã nộp qua `tests/test_todos.py` (chạy `python -m pytest -q` trong `src/av/`). Mỗi TODO khoảng 3–4 điểm theo số test của nó. TODO 8 là `iou_2d` (IoU hộp ảnh 2D) cho bước hợp nhất camera và LiDAR. |
-| 15 | `results.json`, `results/sweep.csv`, `results/extrinsic.csv` và `results/fusion.csv` do mã nộp sinh ra bằng `python run_all.py all`. Dùng `python verify.py --rerun` để đối chiếu kết quả tất định, gồm 180 dòng sweep. Nếu làm Bonus C, kiểm thêm `results/reliability.csv`. |
+| 30 | Các TODO 1–8 trong mã nộp. Chạy `python -m pytest -q tests/test_todos.py` trong `src/av/`. Mỗi TODO khoảng 3–4 điểm theo số test của nó. TODO 8 là `iou_2d` (IoU hộp ảnh 2D) cho bước hợp nhất camera và LiDAR. |
+| 15 | `results.json`, `results/sweep.csv`, `results/extrinsic.csv` và `results/fusion.csv` do mã nộp sinh ra bằng `python run_all.py all`. Dùng `python verify.py --rerun` để đối chiếu kết quả tất định, gồm 180 dòng sweep. |
 | 15 | Sweep đầy đủ trên dữ liệu tổng hợp: ngưỡng mặt đường × khoảng cách gom cụm, grid và DBSCAN, seed 0–4, easy và hard. Báo cáo nêu cấu hình chọn trên seed 0–2 và số đo của nó trên seed 3–4 (và trên dữ liệu thật nếu có). |
 | 40 | `report/individual/MSSV_HoTen.md` trả lời Q1–Q8, mỗi câu 5 điểm. Lấy số đo thực nghiệm từ `results.json` và `results/*.csv`. **Q7** ghi thêm phép tính tay cho yaw 2° ở 30 m và đối chiếu với `results/extrinsic.csv`. **Q8** nêu precision và recall trước/sau hợp nhất trong tầm nhìn camera từ `results/fusion.csv` và độ trễ p50/p95 từ `results.json`. Q5b thuộc Bonus C. |
 | **100** | **Tổng phần bắt buộc** |
-| +10 | Bonus (chọn một, tối đa +10): (A) chạy trên một chuỗi ONCE-style thật (VinFast theo NDA hoặc ONCE công khai) và so với dữ liệu tổng hợp, chỉ ghi số tổng hợp; (B) cài tiêu chí L-shape `"variance"` / `"area"` và so mean IoU với `"closeness"`; (C) cài `reliability_flag` (`lidarlab/reliability.py`), trả lời thêm Q5b trong báo cáo, chọn ngưỡng trên seed 0–2 và báo tỉ lệ cờ trên seed 3–4, gồm cả báo động giả trên dữ liệu sạch; (D) dùng `lidarlab/occupancy.py` dựng lưới chiếm dụng và so ô bị chiếm với nhãn. |
+| +10 | Bonus (chọn một, tối đa +10): (A) chạy trên một chuỗi ONCE-style thật (VinFast theo NDA hoặc ONCE công khai) và so với dữ liệu tổng hợp, chỉ ghi số tổng hợp; (B) cài tiêu chí L-shape `"variance"` / `"area"` và so mean IoU với `"closeness"`; (C) cài `reliability_flag` (`lidarlab/reliability.py`), trả lời thêm Q5b trong báo cáo, chọn ngưỡng trên seed 0–2 và báo tỉ lệ cờ trên seed 3–4, gồm cả báo động giả trên dữ liệu sạch. Nộp `results/reliability.csv` để kiểm riêng Bonus C; (D) dùng `lidarlab/occupancy.py` dựng lưới chiếm dụng và so ô bị chiếm với nhãn. |
 
 ### Chọn cấu hình
 
 - Chọn cấu hình bằng seed 0–2 (dev) và báo số đo cuối trên seed 3–4 (held-out). Nếu chọn theo F1, dùng kết quả held-out của `python run_all.py select`.
 - Nếu dùng tiêu chí khác, ghi tiêu chí và cấu hình đã chọn ở Q6. Khi chấm, dùng `results/sweep.csv` sau khi checker xác minh kết quả. Lọc đúng mức `easy` hoặc `hard`, thuật toán gom cụm, `cluster_dist` và `ground_dist` của cấu hình đã báo. Lấy trung bình precision, recall và mean IoU của hai dòng seed 3 và 4 để đối chiếu với báo cáo. Tính F1 từ precision và recall trung bình.
 - Với dữ liệu thật: nếu chọn tham số trên chính các khung hình đem báo cáo, phải ghi rõ điều đó trong báo cáo.
-- Coach đối chiếu số đo và nội dung Q1–Q8 với kết quả. Checker kiểm tệp, số trong phần trả lời Q1–Q8 và các ô điền còn sót. Với Q7, checker kiểm riêng kết quả tính tay và số đo thực nghiệm. Nếu test và tệp kết quả đã qua kiểm tra, lệnh `--rerun` vẫn chạy lại các bước tất định khi báo cáo thiếu câu. Chấm lỗi báo cáo ở phần báo cáo. Độ trễ chỉ đối chiếu trong cùng lượt chạy vì phụ thuộc máy.
+- Coach đối chiếu số đo và nội dung Q1–Q8 với kết quả. Checker kiểm tệp, số trong phần trả lời Q1–Q8 và các ô điền còn sót. Với Q7, checker kiểm riêng kết quả tính tay và số đo thực nghiệm. Nếu test và tệp kết quả đã qua kiểm tra, lệnh `--rerun` vẫn chạy lại các bước tất định khi báo cáo thiếu câu. Chấm lỗi báo cáo ở phần báo cáo và lỗi Bonus C ở phần bonus. Khâu kiểm Bonus C tách khỏi bước chạy lại các kết quả bắt buộc. Độ trễ chỉ đối chiếu trong cùng lượt chạy vì phụ thuộc máy.
 
 ### So số đo để áp trần 60
 
@@ -46,5 +46,5 @@ Chấm nhánh học viên đã chọn. Điểm tối đa gồm 100 điểm bắt
 
 **Trần 60 điểm** nếu một trong hai điều sau xảy ra:
 
-1. Có chỉ số precision, recall hoặc mean IoU lệch quá 0,0050 so với số đối chiếu của đúng cấu hình và tập đánh giá đã báo, hoặc `verify.py --rerun` báo FAIL ở bước rerun.
+1. Có chỉ số precision, recall hoặc mean IoU lệch quá 0,0050 so với số đối chiếu của đúng cấu hình và tập đánh giá đã báo, hoặc đối chiếu lại kết quả bắt buộc bằng `verify.py --rerun` báo FAIL.
 2. Cấu hình được chọn bằng số đo của seed 3–4 (hoặc bằng nhãn của chính các khung hình thật đem báo cáo) mà báo cáo không nói rõ.

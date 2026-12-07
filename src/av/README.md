@@ -154,7 +154,7 @@ Cách đọc phân loại lỗi:
 
 ## Bước 3 · Quét tham số và chọn cấu hình (40 phút)
 
-1. TODO 7 (`project_points`) và TODO 8 (`iou_2d` trong `lidarlab/fusion.py`), rồi chạy cả hai bộ test:
+1. Làm TODO 7 (`project_points`) và TODO 8 (`iou_2d` trong `lidarlab/fusion.py`), rồi chạy các test. Nếu chưa làm Bonus C, pytest báo `skipped` cho test đó.
 
    ```bash
    python -m pytest -q

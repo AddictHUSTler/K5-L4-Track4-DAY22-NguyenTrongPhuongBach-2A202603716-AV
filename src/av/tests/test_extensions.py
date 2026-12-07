@@ -11,7 +11,6 @@ from lidarlab.fusion import box_2d, camera_detections, fuse
 from lidarlab.occupancy import FREE, OCCUPIED, UNKNOWN, occupancy_grid
 from lidarlab.perception import run_pipeline, visible_labels
 from lidarlab.project import default_camera, project_points
-from lidarlab.reliability import reliability_flag
 
 
 def _frame():
@@ -56,6 +55,8 @@ def test_camera_detections_deterministic_and_fusion_filters_clutter():
 
 
 def test_reliability_flag_bonus_c():
+    from lidarlab.reliability import reliability_flag
+
     try:
         reliability_flag({"point_retention": 1.0, "ground_inlier_ratio": 1.0, "fusion_match_rate": 1.0})
     except NotImplementedError:

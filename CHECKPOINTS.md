@@ -67,7 +67,7 @@ Chạy các lệnh trong `src/av/` bằng môi trường của nhánh. Xem [hư�
 
 ### 1:40–2:20 · Chiếu camera, sweep, chọn cấu hình
 
-- Xong TODO 7 và TODO 8 (`iou_2d` trong `lidarlab/fusion.py`). `python -m pytest -q` PASS toàn bộ.
+- Xong TODO 7 và TODO 8 (`iou_2d` trong `lidarlab/fusion.py`). `python -m pytest -q` chạy không có test lỗi. Test Bonus C có thể báo `skipped` nếu chưa làm bonus.
 - `python run_all.py all` tạo `results.json`, `results/sweep.csv`, `results/extrinsic.csv` và `results/fusion.csv`. Lệnh có thể mất vài phút. Chỉ Bonus C cần thêm `results/reliability.csv`.
 - `python run_all.py select`: ghi lại cấu hình chọn trên seed 0–2 và số đo trên seed 3–4 cho easy và hard.
 - Tuỳ chọn: `python run_all.py viewer` và mở `viewer/realdata.html`.
