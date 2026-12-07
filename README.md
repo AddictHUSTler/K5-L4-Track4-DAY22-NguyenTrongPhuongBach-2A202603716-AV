@@ -40,7 +40,7 @@ Gợi ý chọn: thích camera, depth, robot trong nhà → **Robot**. Thích Li
 
 ## Bước 0 · Fork và clone
 
-1. Mở [repo Student Day 22](https://github.com/VinUni-AI20k/K5-L3L4-Track4-Day22-3D-Perception) và bấm **Fork** về tài khoản GitHub của bạn.
+1. Mở link repo Student Day 22 mà Key Coach gửi trước buổi lab và bấm **Fork** về tài khoản GitHub của bạn.
 2. Đặt tên theo mẫu của nhánh đã chọn. Dùng level thực tế của bạn (`L3` hoặc `L4`) và để fork ở chế độ **public**.
 3. Mở fork, chọn **Code → HTTPS** và sao chép URL. Thay `TAI_KHOAN` và `TEN_FORK` bằng thông tin của fork khi chạy lệnh.
 
