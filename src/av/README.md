@@ -298,7 +298,7 @@ Hai kịch bản dưới đây có trong AI20K-AV-SIM, không thuộc phần ch�
 | Precision rất thấp dù recall cao | nhiều FP `clutter` trên cột, tường, cây | bình thường với pipeline cổ điển; phân tích trong câu 1 |
 | `--ground patchwork` in `[skip]` | chưa cài Patchwork++ | cài `pypatchworkpp==1.4.1` hoặc bỏ qua |
 | `viewer/realdata.html` không mở được thư mục | trình duyệt không hỗ trợ chọn thư mục | dùng Chrome, Edge hoặc Firefox bản mới |
-| `verify.py` báo không khớp | sửa code nhưng chưa chạy lại | `python verify.py --rerun` |
+| `verify.py --rerun` báo không khớp | tệp kết quả cũ hoặc đã bị sửa | Chạy `python run_all.py all`, cập nhật báo cáo rồi chạy `python verify.py --rerun` |
 
 </details>
 

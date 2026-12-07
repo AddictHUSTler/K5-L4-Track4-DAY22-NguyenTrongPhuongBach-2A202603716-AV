@@ -19,7 +19,7 @@ Từ thư mục gốc của repo, chép mẫu [Robot](report/individual/robot_te
 
 ## Robot
 
-Nộp mã TODO 1–9 trong `src/robot/perc3d/`, `src/robot/results.json`, bốn tệp CSV kết quả và báo cáo sáu câu. Nếu làm bonus Depth Anything V2, thêm tệp kết quả tương ứng trong `src/robot/results/`. Nếu báo cấu hình LiDAR tự chọn, ghi `threshold` và `eps` ở câu 6 và thêm tệp bằng `git add -- src/robot/results/ground_choice.json`.
+Nộp mã TODO 1–9 trong `src/robot/perc3d/`, `src/robot/results.json`, bốn tệp CSV kết quả và báo cáo sáu câu. Nếu làm bonus Depth Anything V2, thêm tệp kết quả tương ứng trong `src/robot/results/`. Ghi `threshold` và `eps` ở câu 6. Nếu dùng cấu hình LiDAR khác cả cấu hình mặc định lẫn cấu hình F1 cao nhất trên seed 0–4, thêm tệp bằng `git add -- src/robot/results/ground_choice.json`.
 
 Từ thư mục gốc, dùng môi trường Python của [nhánh Robot](src/robot/README.md). Nếu chưa có kết quả cuối, chạy `python src/robot/run_all.py all` để lấy số đo. Điền báo cáo rồi kiểm tra và thêm tệp.
 

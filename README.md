@@ -130,7 +130,7 @@ report/individual/   mẫu Robot, AV và báo cáo cá nhân MSSV_HoTen.md
 | Test TODO báo `NotImplementedError` | chưa làm TODO đó | bình thường trên starter, làm xong TODO thì test chuyển PASS |
 | `ModuleNotFoundError: perc3d` / `lidarlab` | chạy script từ sai thư mục | chạy lệnh cài đặt và test trong thư mục nhánh. Khi nộp, quay về gốc theo [hướng dẫn nộp](SUBMISSION.md#về-thư-mục-gốc) |
 | `pytest: command not found` (nhánh AV) | shell chưa nhận môi trường | chạy `python -m pytest -q` bằng Python của `.venv` |
-| `verify.py` báo kết quả không khớp | sửa code nhưng chưa chạy lại | `python verify.py --rerun` |
+| `verify.py --rerun` báo kết quả không khớp | tệp kết quả cũ hoặc đã bị sửa | Vào thư mục nhánh, chạy `python run_all.py all`, cập nhật báo cáo rồi chạy `python verify.py --rerun` |
 | Bonus `--predictor hf` báo thiếu `torch` | chưa cài gói bonus | `python -m pip install torch transformers` (vài trăm MB) |
 | `--ground patchwork` báo thiếu gói | chưa cài Patchwork++ | `python -m pip install pypatchworkpp==1.4.1`, hoặc bỏ qua vì không bắt buộc |
 | `git add` không thấy ảnh đã vẽ | `.gitignore` chặn ảnh ngoài `docs/` | cố ý như vậy: ảnh không cần nộp, báo cáo dùng số |

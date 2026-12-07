@@ -207,13 +207,17 @@ Lệnh này chạy Bước 1–3 với thiết lập mặc định và quét `th
 
 Chọn thiết lập trên seed 0–4. Báo số cuối trên seed 5–9. Nếu bạn chọn bằng chính các khung dùng để báo cáo, số đo sẽ lạc quan hơn thực tế.
 
-Xem cột `low` (`low_obstacle_points_lost`) cùng F1 trước khi chốt cấu hình. Nếu chọn thiết lập khác với `best_on_tuning_seeds`, thay `threshold` và `eps` bằng cặp đã chọn trong lệnh dưới đây để đo trên seed 5–9.
+Xem cột `low` (`low_obstacle_points_lost`) cùng F1 trước khi chốt cấu hình. Dùng số đo trên seed 5–9 theo cấu hình bạn chọn.
+
+- **Mặc định:** lấy `ground_default_heldout` trong `results.json`.
+- **F1 cao nhất trên seed 0–4:** lấy `ground_tuned_heldout` trong `results.json`.
+- **Cặp tham số khác hai cấu hình trên:** thay `threshold` và `eps` trong lệnh dưới đây để sinh `results/ground_choice.json`.
 
 ```bash
 python run_all.py ground --seeds 5 6 7 8 9 --threshold 0.2 --eps 0.8 --out results/ground_choice.json
 ```
 
-Ghi cặp tham số và số đo từ `results/ground_choice.json` ở câu 6, rồi nộp tệp đó theo [hướng dẫn nộp](../../SUBMISSION.md#robot).
+Ghi cặp tham số và số đo ở câu 6. Chỉ nộp thêm `results/ground_choice.json` nếu dùng cặp tham số khác hai cấu hình có sẵn. Xem [hướng dẫn nộp](../../SUBMISSION.md#robot).
 
 ## Bước 5 · Báo cáo (30 phút)
 
@@ -277,7 +281,7 @@ Phần này để đọc, không phải cài. Thông tin tổng hợp ngày 06/1
 | Round-trip khác `0` | TODO 2 giữ điểm xa thay vì gần, hoặc làm tròn sai | z-buffer giữ `z` nhỏ nhất, `u = round(fx·x/z + cx)` |
 | `lsq_disparity` không tốt hơn `median` | TODO 4 khớp trên depth thay vì `1/gt` | `space='disparity'`: khớp `s·pred + t ≈ 1/gt` rồi trả `1/(s·pred + t)` |
 | RANSAC cho kết quả khác test | không dùng đúng `np.random.default_rng(seed)` | tạo rng một lần, rút 3 điểm mỗi vòng |
-| `verify.py` báo không khớp | sửa code nhưng chưa chạy lại | `python verify.py --rerun` |
+| `verify.py --rerun` báo không khớp | tệp kết quả cũ hoặc đã bị sửa | Chạy `python run_all.py all`, cập nhật báo cáo rồi chạy `python verify.py --rerun` |
 | `--predictor hf` báo thiếu `torch` | chưa cài gói bonus | `python -m pip install torch transformers` |
 
 </details>

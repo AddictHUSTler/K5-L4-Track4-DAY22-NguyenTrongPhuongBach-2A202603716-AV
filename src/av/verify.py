@@ -223,11 +223,22 @@ def check_report(explicit: Path | None):
                       text, flags=re.MULTILINE | re.DOTALL)
     # Older templates offered this optional field before the questions.
     required = required.replace("<điền lệnh khác nếu có>", "")
-    answered = {question for question, body in numbered_report_sections(required) if body.strip()}
-    missing = [f"Q{question}" for question in "12345678" if question not in answered]
+    questions = "12345678"
+    answers = {question: body for question, body in numbered_report_sections(required) if body.strip()}
+    missing = [f"Q{question}" for question in questions if question not in answers]
     check("báo cáo cá nhân đủ Q1–Q8", not missing, "thiếu nội dung " + ", ".join(missing) if missing else "")
-    nums = re.findall(r"(?<![\w.])\d+(?:[.,]\d+)?", required)
-    check("báo cáo cá nhân có số đo (>= 8 con số)", len(nums) >= 8, f"{len(nums)} con số")
+
+    without_measurements = []
+    for question in questions:
+        body = answers.get(question, "")
+        if question == "5":
+            body = re.split(r"^[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*)?Q5b\b", body,
+                            maxsplit=1, flags=re.IGNORECASE | re.MULTILINE)[0]
+        body = re.sub(r"(?m)^[ \t]*\d+[.)][ \t]+", "", body)
+        if not re.search(r"(?<![\w.])\d+(?:[.,]\d+)?", body):
+            without_measurements.append(f"Q{question}")
+    check("báo cáo cá nhân có số đo trong phần trả lời Q1–Q8", not without_measurements,
+          "thiếu số đo ở " + ", ".join(without_measurements) if without_measurements else "")
     check("báo cáo cá nhân không còn ô <điền> trong phần bắt buộc", "<điền" not in required)
 
 

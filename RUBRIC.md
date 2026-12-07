@@ -38,7 +38,7 @@ Chấm nhánh học viên đã chọn. Điểm tối đa gồm 100 điểm bắt
 - Chọn cấu hình bằng seed 0–2 (dev) và báo số đo cuối trên seed 3–4 (held-out). Nếu chọn theo F1, dùng kết quả held-out của `python run_all.py select`.
 - Nếu dùng tiêu chí khác, ghi tiêu chí và cấu hình đã chọn ở Q6. Khi chấm, dùng `results/sweep.csv` sau khi checker xác minh kết quả. Lọc đúng mức `easy` hoặc `hard`, thuật toán gom cụm, `cluster_dist` và `ground_dist` của cấu hình đã báo. Lấy trung bình precision, recall và mean IoU của hai dòng seed 3 và 4 để đối chiếu với báo cáo. Tính F1 từ precision và recall trung bình.
 - Với dữ liệu thật: nếu chọn tham số trên chính các khung hình đem báo cáo, phải ghi rõ điều đó trong báo cáo.
-- Coach đối chiếu số đo và nội dung Q1–Q8 với kết quả. Checker kiểm tệp, sự hiện diện của tám câu và các ô điền còn sót trong phần bắt buộc. Lệnh `--rerun` chạy lại các bước tất định; độ trễ chỉ đối chiếu trong cùng lượt chạy vì phụ thuộc máy.
+- Coach đối chiếu số đo và nội dung Q1–Q8 với kết quả. Checker kiểm tệp, số trong phần trả lời từng câu Q1–Q8 và các ô điền còn sót. Lệnh `--rerun` chạy lại các bước tất định; độ trễ chỉ đối chiếu trong cùng lượt chạy vì phụ thuộc máy.
 
 **Trần 60 điểm** nếu một trong hai điều sau xảy ra:
 
