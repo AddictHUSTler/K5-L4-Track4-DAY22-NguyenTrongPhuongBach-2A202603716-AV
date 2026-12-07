@@ -1,7 +1,7 @@
 """Self-check for the Day 22 AV track. Run from inside this folder:
 
-    python verify.py            # tests + results.json / results/sweep.csv schema (+ report.md if present)
-    python verify.py --rerun    # also re-runs the deterministic pipeline and box-fit steps and compares
+    python verify.py            # tests, results.json, required CSVs and report.md
+    python verify.py --rerun    # also compares the deterministic outputs, including all 180 sweep rows
 
 Prints one [PASS]/[FAIL] line per item, then "N/M mục PASS". Exit code 0 only if everything passes.
 """
@@ -20,6 +20,7 @@ RESULTS = os.path.join(ROOT, "results.json")
 SWEEP_CSV = os.path.join(ROOT, "results", "sweep.csv")
 REPORT = os.path.join(ROOT, "report.md")
 TOP_KEYS = ("pipeline", "boxes", "failures", "faults", "sweep", "meta")
+SWEEP_CONFIG = ("setting", "seed", "ground_dist", "cluster", "cluster_dist")
 TOL = 1e-6
 
 checks = []
@@ -53,8 +54,10 @@ def close(a, b, path=""):
             if m:
                 return m
         return None
-    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
-        return None if abs(a - b) <= TOL * max(1.0, abs(a)) else f"{path}: {a} vs {b}"
+    if type(a) is bool or type(b) is bool:
+        return None if type(a) is type(b) and a == b else f"{path}: {a!r} vs {b!r}"
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return None if math.isclose(a, b, abs_tol=TOL, rel_tol=0) else f"{path}: {a} vs {b}"
     if isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):
             return f"{path}: length {len(a)} vs {len(b)}"
@@ -67,8 +70,8 @@ def close(a, b, path=""):
 
 
 def run_tests():
-    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"], cwd=ROOT,
-                       capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "-X", "utf8", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"],
+                       cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace")
     tail = (r.stdout.strip().splitlines() or ["(no output)"])[-1]
     check("pytest: tất cả test đều pass", r.returncode == 0, tail)
 
@@ -105,18 +108,58 @@ def check_results():
     return res
 
 
-def check_csv(res):
-    if not check("results/sweep.csv tồn tại", os.path.exists(SWEEP_CSV)):
-        return
-    from run_all import SWEEP_FIELDS  # noqa: PLC0415
-    with open(SWEEP_CSV, newline="", encoding="utf-8") as f:
+def read_csv(path, fields, text_fields):
+    with open(path, newline="", encoding="utf-8-sig") as f:
         rd = csv.DictReader(f)
-        rows = list(rd)
-        fields = rd.fieldnames or []
-    check("sweep.csv có đúng các cột", fields == SWEEP_FIELDS, "" if fields == SWEEP_FIELDS else f"cột: {fields}")
-    check("sweep.csv có dữ liệu", len(rows) > 0, f"{len(rows)} dòng")
-    if res and isinstance(res.get("sweep"), dict) and "rows" in res["sweep"]:
-        check("số dòng sweep.csv khớp results.json", len(rows) == res["sweep"]["rows"])
+        if rd.fieldnames != fields:
+            raise ValueError(f"cột không đúng: {rd.fieldnames}")
+        rows = []
+        for line, row in enumerate(rd, 2):
+            if None in row or any(v is None or not v.strip() for v in row.values()):
+                raise ValueError(f"dòng {line} sai số cột hoặc thiếu giá trị")
+            try:
+                parsed = {k: v if k in text_fields else float(v) for k, v in row.items()}
+            except ValueError as exc:
+                raise ValueError(f"dòng {line} có giá trị không phải số") from exc
+            if not all_finite(parsed):
+                raise ValueError(f"dòng {line} có NaN/inf")
+            rows.append(parsed)
+    return rows
+
+
+def check_csv(res):
+    from run_all import CLUSTER_DISTS, FRAMES, GROUND_DISTS, SEEDS, SETTINGS, SWEEP_FIELDS, sweep_summary
+
+    try:
+        rows = read_csv(SWEEP_CSV, SWEEP_FIELDS, {"setting", "cluster"})
+    except (OSError, ValueError) as exc:
+        check("results/sweep.csv đọc được và đúng cột", False, str(exc))
+        return
+    expected = [(st, seed, gd, cl, cd) for st in SETTINGS for seed in SEEDS for gd in GROUND_DISTS
+                for cl, distances in CLUSTER_DISTS.items() for cd in distances]
+    by_config = {tuple(row[k] for k in SWEEP_CONFIG): row for row in rows}
+    if not check(f"sweep.csv đủ {len(expected)} cấu hình duy nhất",
+                 len(rows) == len(expected) and by_config.keys() == set(expected), f"{len(rows)} dòng"):
+        return
+    for line, row in enumerate(rows, 2):
+        tp, fp, fn = (row[k] for k in ("tp", "fp", "fn"))
+        counts_ok = all(v >= 0 and v.is_integer() for v in (tp, fp, fn))
+        metrics_ok = all(0 <= row[k] <= 1 for k in ("mean_iou", "recall_0.5", "recall_1", "recall_2", "recall_4"))
+        if not (counts_ok and metrics_ok and row["frames"] == FRAMES
+                and row["n_gt"] == tp + fn and row["n_det"] == tp + fp
+                and abs(row["precision"] - (tp / (tp + fp) if tp + fp else 0)) <= TOL
+                and abs(row["recall"] - (tp / (tp + fn) if tp + fn else 0)) <= TOL
+                and row["recall_2"] == row["recall"]
+                and row["ms_per_frame"] >= 0 and 0 <= row["ms_p50"] <= row["ms_p95"]):
+            check("sweep.csv có số đo hợp lệ", False, f"dòng {line}")
+            return
+    check("sweep.csv có số đo hợp lệ", True)
+    ordered_rows = [by_config[key] for key in expected]
+    expected_summary = sweep_summary(ordered_rows)
+    submitted_summary = res.get("sweep") if res else None
+    mismatch = close(expected_summary, submitted_summary, "sweep")
+    check("tóm tắt sweep trong results.json khớp sweep.csv", mismatch is None, mismatch or "")
+    return ordered_rows
 
 
 def check_extensions(res):
@@ -151,35 +194,53 @@ def check_extensions(res):
               rel.get("status") == "ok" and len(rr) >= 8 and "false_alarm_clean_easy_held" in rel
               and rel.get("tuned_on_seeds") == [0, 1, 2] and rel.get("reported_on_seeds") == [3, 4]
               and all(0 <= r["held_flagged"] <= 1 for r in rr))
-    for key, name, fields in (("extrinsic", "extrinsic.csv", EXTRINSIC_FIELDS), ("fusion", "fusion.csv", FUSION_FIELDS),
-                              ("reliability", "reliability.csv", RELIABILITY_FIELDS)):
+    for key, name, fields, text_fields in (
+        ("extrinsic", "extrinsic.csv", EXTRINSIC_FIELDS, {"setting"}),
+        ("fusion", "fusion.csv", FUSION_FIELDS, {"setting", "scope"}),
+        ("reliability", "reliability.csv", RELIABILITY_FIELDS, {"condition"}),
+    ):
         if key == "reliability" and rel.get("status") == "not_implemented":
             continue
         path = os.path.join(ROOT, "results", name)
-        if not os.path.exists(path):
-            check(f"results/{name} tồn tại", False)
-            continue
-        with open(path, newline="", encoding="utf-8") as f:
-            rd = csv.DictReader(f)
-            n = len(list(rd))
-            check(f"results/{name}: đúng cột, khớp số dòng của results.json", (rd.fieldnames or []) == fields and n == len(res[key]["rows"]))
+        try:
+            rows = read_csv(path, fields, text_fields)
+            mismatch = close(rows, res.get(key, {}).get("rows"), name)
+        except (OSError, ValueError) as exc:
+            mismatch = str(exc)
+        check(f"results/{name}: đúng cột và khớp số đo trong results.json", mismatch is None, mismatch or "")
 
 
-def check_report(res):
-    if not os.path.exists(REPORT):
-        print("[INFO] chưa có report.md — bỏ qua phần kiểm tra báo cáo")
+def check_report():
+    try:
+        with open(REPORT, encoding="utf-8-sig") as f:
+            text = f.read()
+    except FileNotFoundError:
+        check("report.md tồn tại", False, "chép report_template.md và điền kết quả")
         return
-    text = open(REPORT, encoding="utf-8").read()
-    nums = re.findall(r"(?<![\w.])\d+(?:[.,]\d+)?", text)
+    except (OSError, ValueError) as exc:
+        check("report.md đọc được", False, str(exc))
+        return
+    required = re.sub(r"^##[ \t]+Bonus \(nếu (?:có|làm)\)[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)", "",
+                      text, flags=re.MULTILINE | re.DOTALL)
+    nums = re.findall(r"(?<![\w.])\d+(?:[.,]\d+)?", required)
     check("report.md có số đo (>= 8 con số)", len(nums) >= 8, f"{len(nums)} con số")
-    left = [m for m in ("<điền", "TODO", "...") if m in text]
-    check("report.md không còn chỗ trống của template", not left, f"còn: {left}" if left else "")
-    if res and "pipeline" in res:
-        s = res["pipeline"]["summary"]
-        cands = {f"{s[k]:.2f}" for k in ("precision", "recall", "mean_iou")} | \
-                {f"{s[k]:.3f}" for k in ("precision", "recall", "mean_iou")}
-        hit = any(c in text or c.replace(".", ",") in text for c in cands)
-        check("report.md trích ít nhất một số P/R/mIoU của pipeline trong results.json", hit)
+    check("report.md không còn ô <điền> trong phần bắt buộc", "<điền" not in required)
+
+
+def rerun_sweep(submitted):
+    from run_all import SWEEP_FIELDS, iter_sweep
+
+    timing = {"ms_per_frame", "ms_p50", "ms_p95"}
+    message = f"rerun: {len(submitted)} dòng sweep khớp số đo tất định"
+    for fresh, recorded in zip(iter_sweep(), submitted, strict=True):
+        for field in SWEEP_FIELDS:
+            if field not in timing:
+                mismatch = close(fresh[field], recorded[field], field)
+                if mismatch:
+                    config = ", ".join(f"{k}={fresh[k]}" for k in SWEEP_CONFIG)
+                    check(message, False, f"{config}: {mismatch}")
+                    return
+    check(message, True)
 
 
 def rerun(res):
@@ -199,31 +260,36 @@ def rerun(res):
     check("rerun: so sánh L-shape / AABB cho cùng kết quả", m is None, m or "")
     if all(k in res for k in ("extrinsic", "fusion")):  # deterministic parts only; latency is wall-clock and is not compared
         cache = R.build_cache(verbose=False)
-        m = close(R.run_extrinsic(cache, verbose=False)["rows"], res["extrinsic"]["rows"], "extrinsic")
+        m = close(R.run_extrinsic(cache, verbose=False, write_results=False)["rows"], res["extrinsic"]["rows"], "extrinsic")
         check("rerun: extrinsic cho cùng kết quả (tất định)", m is None, m or "")
-        m = close(R.run_fusion(cache, verbose=False)["rows"], res["fusion"]["rows"], "fusion")
+        m = close(R.run_fusion(cache, verbose=False, write_results=False)["rows"], res["fusion"]["rows"], "fusion")
         check("rerun: fusion cho cùng kết quả (tất định)", m is None, m or "")
         if res.get("reliability", {}).get("status") == "ok":
-            m = close({k: v for k, v in R.run_reliability(cache, verbose=False).items()}, res["reliability"], "reliability")
+            m = close(R.run_reliability(cache, verbose=False, write_results=False), res["reliability"], "reliability")
             check("rerun: reliability (ngưỡng + độ nhạy) cho cùng kết quả", m is None, m or "")
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--rerun", action="store_true", help="re-run the deterministic steps and compare")
+    ap.add_argument("--rerun", action="store_true", help="re-run and compare deterministic outputs, including the full sweep")
     ap.add_argument("--no-tests", action="store_true", help="skip pytest")
     a = ap.parse_args(argv)
+    checks.clear()
     if not a.no_tests:
         run_tests()
-    res = check_results()
-    check_csv(res)
-    check_extensions(res)
-    check_report(res)
-    if a.rerun and res and "pipeline" in res and "boxes" in res:
-        try:
-            rerun(res)
-        except NotImplementedError as exc:
-            check("rerun", False, f"chưa làm {exc}")
+    try:
+        res = check_results()
+        sweep = check_csv(res)
+        check_extensions(res)
+        check_report()
+        if a.rerun and res and all(checks):
+            rerun_sweep(sweep)
+            if all(checks):
+                rerun(res)
+    except NotImplementedError as exc:
+        check("rerun", False, f"chưa làm {exc}")
+    except (AttributeError, KeyError, TypeError, ValueError, OSError) as exc:
+        check("cấu trúc bài nộp", False, str(exc))
     n = sum(checks)
     print(f"{n}/{len(checks)} mục PASS")
     return 0 if n == len(checks) else 1

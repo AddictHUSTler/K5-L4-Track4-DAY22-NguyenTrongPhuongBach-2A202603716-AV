@@ -50,7 +50,9 @@ def write_synthetic(out_dir: str, seed: int, setting: str = "easy", frames: int 
 
 
 def load_real(path: str, labels: str | None = None, which=0, max_frames: int | None = None, axes="auto"):
-    """Load a real ONCE-style sequence (read-only) as ``[{index, ms, t, xyz, labels}]``.
+    """Load a real ONCE-style sequence (read-only) as ``[{index, ms, t, xyz, labels, has_labels}]``.
+
+    has_labels distinguishes a missing label file from a labeled frame with no objects.
 
     Args:
         path: A sequence folder (calib.json + lidar/) or a parent of several sequences.
@@ -73,11 +75,14 @@ def load_real(path: str, labels: str | None = None, which=0, max_frames: int | N
     for i in range(n):
         f = seq.frame(i)
         boxes = f["labels"]
+        has_labels = seq.info["frames"][i]["labels"] is not None
         if labels:
             lp = lab_map.get(f["ms"])
+            has_labels = lp is not None
             boxes = []
             if lp:
                 with open(lp, encoding="utf-8") as fh:
                     boxes = drop_ego_labels([_rotate_box(b, seq.axes["yaw"]) for b in parse_labels(fh.read())])
-        out.append({"index": i, "ms": f["ms"], "t": f["t"], "xyz": np.asarray(f["xyz"], np.float32), "labels": boxes})
+        out.append({"index": i, "ms": f["ms"], "t": f["t"], "xyz": np.asarray(f["xyz"], np.float32),
+                    "labels": boxes, "has_labels": has_labels})
     return out

@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Nhánh" src="https://img.shields.io/badge/nh%C3%A1nh-Robot-2e548a?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-1a3355?style=flat-square">
-  <img alt="TODO" src="https://img.shields.io/badge/TODO-7-c83538?style=flat-square">
+  <img alt="9 TODO" src="https://img.shields.io/badge/TODO-9-c83538?style=flat-square">
   <img alt="Phần cứng" src="https://img.shields.io/badge/CPU-offline-2f8f5b?style=flat-square">
   <img alt="Track" src="https://img.shields.io/badge/AI20K-Track%204%20%C2%B7%20Day%2022-667085?style=flat-square">
 </p>
@@ -18,7 +18,7 @@
 
 Bạn sẽ viết các phần cốt lõi của một pipeline nhận thức 3D. Phần camera: chiếu ngược ảnh depth thành đám mây điểm, chiếu điểm về ảnh, chấm một dự đoán depth theo giao thức KITTI. Phần LiDAR: tách mặt đường bằng RANSAC, gom cụm vật thể, tạo box và chấm box trong mặt phẳng nhìn từ trên xuống (BEV). Cuối cùng bạn quét tham số, chọn một thiết lập và viết báo cáo bằng số đo của chính bài.
 
-Mọi thứ chạy trên CPU, không cần GPU và không cần tải dữ liệu. Cảnh camera là một phòng MuJoCo dựng sẵn trong mã. Khung LiDAR là dữ liệu tổng hợp kiểu KITTI 64 tia, có nhãn đúng cho từng điểm. Trên máy thử (Apple silicon, CPU), `python run_all.py all` mất khoảng 3 giây.
+Sau khi cài thư viện, phần bắt buộc chạy offline trên CPU. Cảnh camera dựng sẵn trong MuJoCo, khung LiDAR có nhãn được sinh theo kiểu KITTI 64 tia, và mẫu TUM đi kèm repo. Thời gian chạy `python run_all.py all` tùy máy.
 
 Repo Day 22 có hai nhánh, bạn chọn một: nhánh robot (thư mục `robot/`, tài liệu này) hoặc nhánh xe tự hành (thư mục `av/`). **Mọi lệnh dưới đây chạy từ bên trong thư mục `robot/`** (`cd robot` trước). Venv `.venv` cũng tạo trong `robot/`.
 
@@ -45,14 +45,14 @@ flowchart LR
 > [!IMPORTANT]
 > - Chọn thiết lập trên seed **0–4**, báo số cuối trên seed **5–9**.
 > - Mọi số trong báo cáo lấy từ `results.json` / `results/*.csv` do code của bạn sinh ra. Không sửa tay file kết quả, không sửa test hay `verify.py`, không đổi seed hay lưới quét.
-> - **Ảnh VinFast trong README do chương trình cung cấp theo thoả thuận bảo mật bạn đã ký:** chỉ xem trong chương trình, không chụp lại hay chia sẻ ra ngoài. Bài nộp của bạn không được thêm file, ảnh, điểm hay nhãn VinFast, kể cả ảnh tự vẽ từ khung VinFast. Báo cáo chỉ ghi số tổng hợp.
+> - **Chỉ đọc VinFast từ đường dẫn ngoài repo khi đã được cấp quyền.** Trong báo cáo chỉ ghi số tổng hợp.
 
 ## Bước 0 · Cài đặt (10 phút)
 
 ### Bash trên macOS hoặc Linux
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python tests/test_todos.py
@@ -69,7 +69,7 @@ python tests/test_todos.py
 
 Nếu PowerShell chặn `Activate.ps1`, dùng `.\.venv\Scripts\python.exe` thay cho `python`.
 
-Trên starter, 5 test phần code có sẵn qua và 8 test TODO báo `NotImplementedError`. Kết quả này xác nhận môi trường chạy được.
+Trên starter, 7 test phần code có sẵn qua và 10 test TODO báo `NotImplementedError`. Đây là kết quả dự kiến trước khi điền TODO.
 
 ## Quy ước tọa độ
 
@@ -90,11 +90,10 @@ File `perc3d/camera.py`. Camera ở độ cao 1,25 m (gần bằng đầu robot 
 | 2 `project_points(points, K, shape)` | điểm `z > 0` thành pixel `u = round(fx·x/z + cx)`. Bỏ điểm ra ngoài ảnh. Hai điểm rơi cùng pixel thì giữ điểm **gần nhất** (z-buffer, gợi ý `np.minimum.at`). Pixel trống là `0` | `test_todo2_*`, `test_todo1_todo2_roundtrip_on_render` |
 
 ```bash
-python tests/test_todos.py          # test_todo1_* và test_todo2_* phải PASS
-python run_all.py depth --seed 0    # in số pixel hợp lệ và sai số round-trip
+python -m pytest -q tests/test_todos.py -k "todo1 or todo2"
 ```
 
-Sai số round-trip là sai lệch lớn nhất khi chiếu ngược rồi chiếu xuôi. Kết quả đúng là `0` hoặc rất gần `0`.
+Test round-trip kiểm sai số lớn nhất khi chiếu ngược rồi chiếu xuôi. Kết quả đúng là `0` hoặc rất gần `0`.
 
 <p align="center">
   <img src="../guide/assets/robot-depth.png" alt="Ảnh camera MuJoCo, depth thật, depth dự đoán đã căn và đám mây điểm back-project" width="100%">
@@ -112,7 +111,11 @@ File `perc3d/metrics.py`.
 | 4 `fit_scale_shift(pred, gt, space)` | bình phương tối thiểu tìm `s`, `t`. `space='depth'`: `s·pred + t ≈ gt`. `space='disparity'`: `s·pred + t ≈ 1/gt`, rồi trả depth `1/(s·pred + t)` | `test_todo4_fit_scale_shift` |
 | 8 `xyz_error(pred, gt, K)` | sai số 3D theo mét trên pixel GT hợp lệ có pred hữu hạn: `|pred − gt| · ‖((u−cx)/fx, (v−cy)/fy, 1)‖` (cùng tia, nên khoảng cách 3D = sai số depth × độ dài tia). Trả `xyz_median_m`, `xyz_p95_m`, `pixels`; `ValueError` nếu sai kích thước hoặc không còn pixel | `test_todo8_xyz_error` |
 
-`run_all.py depth` chấm hai predictor giả lập, mỗi predictor theo bốn cách căn chỉnh (`none`, `median`, `lsq_depth`, `lsq_disparity`):
+Sau khi làm TODO 3, 4 và 8, chạy lệnh dưới đây. Lệnh in sai số round-trip và chấm hai predictor giả lập theo bốn cách căn chỉnh (`none`, `median`, `lsq_depth`, `lsq_disparity`).
+
+```bash
+python run_all.py depth --seed 0
+```
 
 - `noisy`: depth theo mét nhưng sai tỉ lệ (×0,8) và nhiễu 5 %. Giống một mô hình metric bị lệch thang đo.
 - `relative`: trả **inverse depth** dạng `a/depth + b` với `a`, `b` không biết trước. Đây là kiểu đầu ra của các mô hình depth tương đối như Depth Anything V2 (bản relative) hay MiDaS.
@@ -210,7 +213,7 @@ python run_all.py ground --seeds 5 6 7 8 9 --threshold 0.2 --eps 0.8 --out resul
 
 ## Bước 5 · Báo cáo (30 phút)
 
-Chép `report_template.md` thành `report.md` và trả lời sáu câu hỏi bằng số trong `results.json` và `results/*.csv`.
+Chép `report_template.md` thành `report.md` và trả lời sáu câu hỏi bằng số trong `results.json` và `results/*.csv`. Bạn có thể dùng dấu chấm hoặc dấu phẩy thập phân trong báo cáo.
 
 1. **Depth và median scaling.** So hàng `none` và `median` của predictor `noisy`. Dùng `xyz_after_lsq.xyz_p95_m`: robot sai tối đa bao nhiêu mét với 95 % điểm? Vì sao phải nhân median khi chấm, và vì sao số sau median scaling không phải là độ chính xác khi chạy thật?
 2. **Mô hình tương đối và điểm thưa.** So bốn hàng của predictor `relative`; giải thích vì sao `lsq_disparity` tốt hơn hẳn. (2b) Theo `sparse_align`, AbsRel và `xyz_p95_m` đổi thế nào khi chỉ có 7,5 / 3,8 / 1,9 % pixel LiDAR? Vì sao kết luận này có thể không giữ trên dữ liệu thật?
@@ -265,7 +268,7 @@ Phần này để đọc, không phải cài. Thông tin tổng hợp ngày 06/1
 |---|---|---|
 | `No such file or directory: requirements.txt` | đang ở thư mục gốc repo | `cd robot` trước |
 | PowerShell chặn `Activate.ps1` | chính sách chạy script của Windows | dùng `.\.venv\Scripts\python.exe` thay cho `python` |
-| 8 test báo `NotImplementedError` | chưa làm TODO | bình thường trên starter |
+| Test TODO báo `NotImplementedError` | chưa làm TODO | bình thường trên starter |
 | `ModuleNotFoundError: perc3d` | chạy từ sai thư mục | chạy mọi lệnh trong `robot/` |
 | Round-trip khác `0` | TODO 2 giữ điểm xa thay vì gần, hoặc làm tròn sai | z-buffer giữ `z` nhỏ nhất, `u = round(fx·x/z + cx)` |
 | `lsq_disparity` không tốt hơn `median` | TODO 4 khớp trên depth thay vì `1/gt` | `space='disparity'`: khớp `s·pred + t ≈ 1/gt` rồi trả `1/(s·pred + t)` |
@@ -279,8 +282,9 @@ Phần này để đọc, không phải cài. Thông tin tổng hợp ngày 06/1
 
 ```text
 perc3d/camera.py     TODO 1–2: back-project, chiếu z-buffer, render cảnh MuJoCo
-perc3d/metrics.py    TODO 3–4: chấm depth kiểu KITTI, căn scale/shift
+perc3d/metrics.py    TODO 3–4, 8: chấm depth kiểu KITTI, căn scale/shift, đo sai số XYZ
 perc3d/lidar.py      TODO 5–7: RANSAC mặt đường, box từ cụm, chấm box BEV (dbscan, bev_iou, match có sẵn)
+perc3d/stereo.py    TODO 9: đổi disparity thành depth để chấm stereo SGBM
 perc3d/data.py       sinh khung LiDAR tổng hợp có nhãn theo seed; đọc KITTI / VinFast từ đường dẫn ngoài repo
 perc3d/predict.py    predictor giả lập (noisy, relative) và Depth Anything V2 (bonus)
 run_all.py           depth · ground · sweep · all

@@ -43,7 +43,7 @@ SWEEP_CSV = os.path.join(ROOT, "results", "sweep.csv")
 EXTRINSIC_CSV = os.path.join(ROOT, "results", "extrinsic.csv")
 FUSION_CSV = os.path.join(ROOT, "results", "fusion.csv")
 RELIABILITY_CSV = os.path.join(ROOT, "results", "reliability.csv")
-FRAMES = 6                       # frames per synthetic sequence (keeps `all` well under 2 minutes)
+FRAMES = 6                       # frames per synthetic sequence
 MIN_POINTS = 5                   # a label counts only if >= 5 LiDAR points fall inside it
 MAX_DISTS = (0.5, 1.0, 2.0, 4.0)  # nuScenes-style centre-distance thresholds (m)
 EVAL_RANGE = PIPELINE_DEFAULTS["max_range"]  # score only labels/detections inside the 50 m crop (nuScenes: 50 m for cars)
@@ -104,6 +104,14 @@ def r6(x):
     return float(round(float(x), 6))
 
 
+def write_csv(path, fields, rows):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def load_results():
     if os.path.exists(RESULTS):
         with open(RESULTS, encoding="utf-8") as f:
@@ -135,18 +143,27 @@ def run_pipeline_cmd(seq="synthetic", seed=0, setting="easy", cluster="grid", cl
     opts = pipeline_opts(cluster, cluster_dist, ground_dist, h_min, box, ground, ground_iters)
     R = [run_pipeline(f["xyz"], **opts) for f in F]
     per_frame, fn_st, fp_k = [], {k: 0 for k in FN_STAGES}, {k: 0 for k in FP_KINDS}
+    scored_frames, scored_results = [], []
     for f, r in zip(F, R):
-        vis, _ = visible_labels(f["xyz"], f["labels"], MIN_POINTS)
-        e = evaluate_detections(r["detections"], vis, max_range=EVAL_RANGE)
-        dg = diagnose_frame(f["xyz"], r, e, vis, all_labels=f["labels"])
-        for k, v in dg["fn"].items():
-            fn_st[k] += v
-        for k, v in dg["fp"].items():
-            fp_k[k] += v
-        per_frame.append({"index": f["index"], "n_gt": len(vis), "tp": len(e["tp"]), "fp": len(e["fp"]), "fn": len(e["fn"]),
-                          "stages": [{"name": s["name"], "count": s["count"], "ms": round(s["ms"], 3)} for s in r["stages"]]})
-    summ = score(F, R)
-    by_dist = {f"recall_{d:g}": r6(score(F, R, d)["recall"]) for d in MAX_DISTS}
+        pf = {"index": f["index"], "n_gt": None, "tp": None, "fp": None, "fn": None,
+              "stages": [{"name": s["name"], "count": s["count"], "ms": round(s["ms"], 3)} for s in r["stages"]]}
+        if f.get("has_labels", True):
+            scored_frames.append(f)
+            scored_results.append(r)
+            vis, _ = visible_labels(f["xyz"], f["labels"], MIN_POINTS)
+            e = evaluate_detections(r["detections"], vis, max_range=EVAL_RANGE)
+            dg = diagnose_frame(f["xyz"], r, e, vis, all_labels=f["labels"])
+            for k, v in dg["fn"].items():
+                fn_st[k] += v
+            for k, v in dg["fp"].items():
+                fp_k[k] += v
+            pf.update(n_gt=len(vis), tp=len(e["tp"]), fp=len(e["fp"]), fn=len(e["fn"]))
+        per_frame.append(pf)
+    summ, failures = None, None
+    if scored_frames:
+        summ = {k: r6(v) if isinstance(v, float) else v for k, v in score(scored_frames, scored_results).items()}
+        summ.update({f"recall_{d:g}": r6(score(scored_frames, scored_results, d)["recall"]) for d in MAX_DISTS})
+        failures = {"fn_by_stage": fn_st, "fp_by_kind": fp_k}
     stage_ms = {}
     for pf in per_frame:
         for s in pf["stages"]:
@@ -155,23 +172,30 @@ def run_pipeline_cmd(seq="synthetic", seed=0, setting="easy", cluster="grid", cl
                       "cluster_dist": cluster_dist, "ground_dist": ground_dist, "h_min": h_min, "box": box, "ground": ground,
                       "ground_iters": opts["ground"]["iters"],
                       "frames": len(F)},
-           "summary": {k: (r6(v) if isinstance(v, float) else v) for k, v in summ.items()} | by_dist,
-           "failures": {"fn_by_stage": fn_st, "fp_by_kind": fp_k},
+           "summary": summ, "failures": failures,
            "stage_ms_mean": {k: round(v, 3) for k, v in stage_ms.items()},
            "per_frame": per_frame}
+    if seq != "synthetic":
+        out["label_coverage"] = {"labeled_frames": len(scored_frames), "total_frames": len(F)}
+        out["detections"] = sum(len(r["detections"]) for r in R)
     if verbose:
-        s = out["summary"]
-        print(f"[pipeline] {out['config']['seq']} seed={seed} {setting} {cluster} box={box} ground={ground}: "
-              f"P={s['precision']:.3f} R={s['recall']:.3f} mIoU={s['mean_iou']:.3f} (TP {s['tp']}, FP {s['fp']}, FN {s['fn']})")
-        print(f"           FN by stage {fn_st}; FP by kind {fp_k}")
+        print(f"[pipeline] {out['config']['seq']} seed={seed} {setting} {cluster} box={box} ground={ground}")
+        if seq != "synthetic":
+            print(f"           Frames with labels: {len(scored_frames)}/{len(F)}; detections: {out['detections']}")
+        if summ:
+            print(f"           P={summ['precision']:.3f} R={summ['recall']:.3f} mIoU={summ['mean_iou']:.3f} "
+                  f"(TP {summ['tp']}, FP {summ['fp']}, FN {summ['fn']})")
+            print(f"           FN by stage {fn_st}; FP by kind {fp_k}")
+        else:
+            print("           P/R/mIoU and TP/FP/FN: N/A (no labeled frames)")
         print("           mean ms/stage " + ", ".join(f"{k} {v:.1f}" for k, v in out["stage_ms_mean"].items()))
     return out
 
 
-def run_sweep(verbose=True):
-    """Ground threshold x cluster distance x {grid, dbscan} on seeds 0-4, easy and hard."""
-    rows = []
+def iter_sweep(verbose=False):
+    """Yield one row per configuration without writing result files."""
     for setting in SETTINGS:
+        count = 0
         for seed in SEEDS:
             F = D.synthetic_frames(seed, setting, FRAMES)
             for gd in GROUND_DISTS:
@@ -195,14 +219,16 @@ def run_sweep(verbose=True):
                         row["ms_per_frame"] = round(ms, 2)
                         row["ms_p50"] = round(float(np.percentile(times, 50)), 2)
                         row["ms_p95"] = round(float(np.percentile(times, 95)), 2)
-                        rows.append(row)
+                        count += 1
+                        yield row
         if verbose:
-            print(f"[sweep] {setting}: {sum(r['setting'] == setting for r in rows)} rows")
-    os.makedirs(os.path.dirname(SWEEP_CSV), exist_ok=True)
-    with open(SWEEP_CSV, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=SWEEP_FIELDS)
-        w.writeheader()
-        w.writerows(rows)
+            print(f"[sweep] {setting}: {count} rows")
+
+
+def run_sweep(verbose=True):
+    """Run the full grid and save the sweep CSV."""
+    rows = list(iter_sweep(verbose))
+    write_csv(SWEEP_CSV, SWEEP_FIELDS, rows)
     return rows, sweep_summary(rows)
 
 
@@ -373,7 +399,7 @@ def _prf(tp, fp, fn):
     return (tp / (tp + fp) if tp + fp else 0.0), (tp / (tp + fn) if tp + fn else 0.0)
 
 
-def run_extrinsic(cache, verbose=True):
+def run_extrinsic(cache, verbose=True, *, write_results=True):
     """LiDAR-to-camera calibration error: pixel error of projected GT boxes, 2D IoU, and what it does to fusion."""
     cam_true = default_camera()
     rows = []
@@ -417,17 +443,14 @@ def run_extrinsic(cache, verbose=True):
                 r_ = rows[-1]
                 print(f"[extrinsic] {setting} dt={dt:g} m yaw={yaw:g} deg: median {r_['px_median']:.1f} px, "
                       f"2D IoU {r_['mean_iou_2d']:.3f}, fusion R {r_['fusion_recall_fov']:.3f} P {r_['fusion_precision_fov']:.3f}")
-    os.makedirs(os.path.dirname(EXTRINSIC_CSV), exist_ok=True)
-    with open(EXTRINSIC_CSV, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=EXTRINSIC_FIELDS)
-        w.writeheader()
-        w.writerows(rows)
+    if write_results:
+        write_csv(EXTRINSIC_CSV, EXTRINSIC_FIELDS, rows)
     return {"csv": "results/extrinsic.csv", "camera": "cam01", "dt_m": [0.0, 0.1, 0.2], "yaw_deg": [0.0, 2.0, 5.0],
             "rows": rows, "yaw_px_rule": "shift at the optical axis ~ fx * tan(yaw), fx = 1000: 35 px at 2 deg, 87 px at 5 deg",
             "note": "calibration error only; LiDAR points and detections are unchanged, camera boxes come from the true camera"}
 
 
-def run_fusion(cache, verbose=True, iou_thr=DEFAULT_IOU_THR):
+def run_fusion(cache, verbose=True, iou_thr=DEFAULT_IOU_THR, *, write_results=True):
     """Precision/recall before vs after late fusion with the true calibration (all labels, and camera field of view)."""
     cam = default_camera()
     rows, ms = [], []
@@ -460,10 +483,8 @@ def run_fusion(cache, verbose=True, iou_thr=DEFAULT_IOU_THR):
             if verbose:
                 print(f"[fusion] {setting} {scope:3s}: P {pb:.3f} -> {pa:.3f}, R {rb:.3f} -> {ra:.3f}")
         summary[setting] = {"cam_match_rate": r6(matched / total if total else 0.0)}
-    with open(FUSION_CSV, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=FUSION_FIELDS)
-        w.writeheader()
-        w.writerows(rows)
+    if write_results:
+        write_csv(FUSION_CSV, FUSION_FIELDS, rows)
     return {"csv": "results/fusion.csv", "iou_thr": iou_thr, "pixel_sigma": PIXEL_SIGMA, "miss_rate": MISS_RATE,
             "camera": "cam01", "rows": rows, "by_setting": summary,
             "fusion_ms_mean": round(float(np.mean(ms)), 3), "fusion_ms_p95": round(float(np.percentile(ms, 95)), 3),
@@ -516,7 +537,7 @@ def tune_reliability(frames_by_cond):
                      "mild": [f"{a} {b:g}" for a, b in mild]}
 
 
-def run_reliability(cache, verbose=True):
+def run_reliability(cache, verbose=True, *, write_results=True):
     """Bonus C: tune the flag on seeds 0-2, report per-fault detection recall on seeds 3-4."""
     from lidarlab.reliability import reliability_flag  # noqa: PLC0415
     try:
@@ -573,10 +594,8 @@ def run_reliability(cache, verbose=True):
             sg["point_retention"] = sg["n_points"] / nominal
             hard.append(sg)
     clean_held = [r_ for r_ in raw if r_["condition"] == "none" and r_["seed"] in HELD_SEEDS]
-    with open(RELIABILITY_CSV, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=RELIABILITY_FIELDS)
-        w.writeheader()
-        w.writerows(rows)
+    if write_results:
+        write_csv(RELIABILITY_CSV, RELIABILITY_FIELDS, rows)
     return {"status": "ok", "csv": "results/reliability.csv", "signals": ["point_retention", "ground_inlier_ratio", "fusion_match_rate"],
             "nominal_points": r6(nominal), "thresholds": th, "tuning": tuning, "tuned_on_seeds": list(DEV_SEEDS),
             "reported_on_seeds": list(HELD_SEEDS), "rows": rows,

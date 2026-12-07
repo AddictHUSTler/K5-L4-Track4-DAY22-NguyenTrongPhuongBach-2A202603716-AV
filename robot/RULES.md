@@ -17,8 +17,8 @@
 
 ## Nộp bài, nộp muộn và sửa sau hạn
 
-- Hạn nộp 23:59 (UTC+7) ngày lab. Commit sau hạn không được chấm, trừ khi có thỏa thuận trước với giảng viên.
-- Repo phải ở chế độ có thể truy cập theo hướng dẫn trong [SUBMISSION.md](SUBMISSION.md) đến khi có điểm.
+- Nộp URL fork public qua **LMS, mục Day 22**, trước **23:59 ngày 08/12/2026, giờ Việt Nam (UTC+7)**. Xem [hướng dẫn nộp](SUBMISSION.md) để kiểm tên repo và danh sách tệp.
+- Giữ fork public đến khi có điểm. Nộp muộn theo quy định của lớp.
 
 ## Bảo mật và dữ liệu
 

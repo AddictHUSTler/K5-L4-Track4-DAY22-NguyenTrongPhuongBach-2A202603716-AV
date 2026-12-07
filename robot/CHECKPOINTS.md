@@ -8,12 +8,12 @@
 
 ## Bước 1 · Camera (0:10–0:35)
 
-- `test_todo1_*`, `test_todo2_*` và `test_todo1_todo2_roundtrip_on_render` PASS.
-- `python run_all.py depth --seed 0` in sai số round-trip bằng 0 (hoặc < 1e-4 m).
+- `python -m pytest -q tests/test_todos.py -k "todo1 or todo2"` qua cả ba test camera, gồm test chiếu ngược rồi chiếu xuôi.
 
 ## Bước 2 · Depth metrics (0:35–1:05)
 
 - `test_todo3_depth_metrics`, `test_todo4_fit_scale_shift`, `test_todo8_xyz_error` PASS.
+- `python run_all.py depth --seed 0` in sai số round-trip bằng 0 hoặc nhỏ hơn 1e-4 m và bảng điểm depth.
 - Bảng depth: predictor `noisy` hàng `median` có AbsRel khoảng 0,04. Predictor `relative` hàng `lsq_disparity` tốt hơn hẳn `median`.
 
 - `python run_all.py sparse`: ở 1,9 % pixel, AbsRel vẫn gần bằng hàng `gt_dense`.
@@ -38,3 +38,4 @@
 
 - `report.md` trả lời đủ 6 câu bằng số của bài.
 - `python verify.py --rerun` mọi mục PASS.
+- Kiểm tra danh sách file theo [SUBMISSION.md](SUBMISSION.md), rồi nộp URL fork public qua LMS, mục Day 22.

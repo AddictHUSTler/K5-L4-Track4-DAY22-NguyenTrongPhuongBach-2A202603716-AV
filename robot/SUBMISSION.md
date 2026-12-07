@@ -1,48 +1,46 @@
-# Hướng dẫn nộp bài Day 22 · Nhánh Robot
-
-**K5 L3L4 · Track 4 · Day 22 · Bài nộp cá nhân.**
+# Nộp bài Day 22 · Track 4 · Nhánh Robot
 
 ## Tên repo
 
-`K5-L3L4-Track4-DAY22-HoVaTen-MSSV-Robot`, ví dụ `K5-L3L4-Track4-DAY22-NguyenVanA-12345-Robot`.
+Đặt tên lúc fork [repo Student](../README.md#bước-0--fork-và-clone). Thay `<Level>` bằng `L3` hoặc `L4`, viết họ tên không dấu, không khoảng trắng và điền mã số học viên vào `MSSV`.
+
+Mẫu `K5-<Level>-Track4-DAY22-HoVaTen-MSSV-Robot`. Ví dụ `K5-L3-Track4-DAY22-NguyenVanA-12345-Robot`.
 
 ## File nộp
 
-Các đường dẫn tính từ thư mục `robot/`.
-
 | File | Nội dung |
 |---|---|
-| `perc3d/camera.py`, `perc3d/metrics.py`, `perc3d/stereo.py`, `perc3d/lidar.py` | TODO 1–9 |
-| `results.json` | output của `python run_all.py all` |
-| `results/sweep.csv` | 60 dòng quét tham số |
-| `report.md` | trả lời 6 câu hỏi, theo `report_template.md` |
-| `results/depth_hf*.json` hoặc `results/ground_choice.json` | tùy chọn (bonus hoặc thiết lập tự chọn) |
+| `robot/perc3d/` | Mã TODO 1–9 |
+| `robot/results.json` | Kết quả chính |
+| `robot/results/sweep.csv`, `robot/results/sparse_sweep.csv`, `robot/results/stereo_sweep.csv`, `robot/results/tum.csv` | Các bảng do `python run_all.py all` tạo |
+| `robot/report.md` | Sáu câu trả lời theo [mẫu báo cáo](report_template.md) |
 
-**Không commit file VinFast hay ảnh/biểu đồ vẽ từ khung VinFast.** Số tổng hợp trong báo cáo thì được. Kết quả dữ liệu thật nằm trong `runs/` và đã bị `.gitignore` chặn.
+Nếu làm bonus dùng Depth Anything V2 hoặc lưu cấu hình tự chọn, nộp thêm file kết quả tương ứng trong `robot/results/`. Với VinFast chỉ ghi số tổng hợp trong báo cáo. Giữ dữ liệu, hình minh họa từ VinFast, `runs/` và `.venv/` ngoài bài nộp.
 
-## Kiểm tra trước khi nộp
+## Kiểm tra và nộp
 
-Trong thư mục `robot/`:
+Trong thư mục `robot/`, chạy `all` để lấy số đo rồi điền đủ 6 câu trong `report.md`.
 
 ```bash
 python run_all.py all
+```
+
+Sau khi điền báo cáo, chạy lệnh dưới đây và sửa các mục `[FAIL]`.
+
+```bash
 python verify.py --rerun
 ```
 
-Mọi mục phải `[PASS]`.
-
-## Đẩy repo và gửi link
-
-Tạo repo trống trên GitHub với tên ở trên, rồi chạy từ thư mục gốc của repo đã clone:
+Về thư mục gốc của fork, kiểm tra `origin` trỏ về fork của bạn rồi commit và push.
 
 ```bash
-git remote rename origin upstream
-git remote add origin https://github.com/<tai-khoan>/K5-L3L4-Track4-DAY22-HoVaTen-MSSV-Robot.git
-git add -- robot/perc3d robot/results.json robot/results/sweep.csv robot/report.md
-git commit -m "Day 22 robot: perception lab"
-git push -u origin main
+git remote get-url origin
+git add -- robot/perc3d/ robot/results.json robot/results/sweep.csv robot/results/sparse_sweep.csv robot/results/stereo_sweep.csv robot/results/tum.csv robot/report.md
+git diff --cached --name-only
+git commit -m "Nop bai Day 22 Robot"
+git push -u origin HEAD
 ```
 
-Nếu có file bonus, thêm chúng vào `git add --`. Chạy `git status` trước khi commit để chắc không có file VinFast, `runs/` hay `.venv/`.
+Nếu Git yêu cầu thông tin tác giả, dùng `git config user.name "Ho Va Ten"` và `git config user.email "EMAIL_GITHUB"` trong repo này. Bạn có thể dùng địa chỉ `noreply` trong cài đặt GitHub.
 
-Gửi link repo qua kênh nhận bài Day 22 do Key Coach thông báo, trước **23:59 (UTC+7)** ngày lab.
+Mở fork **public** để kiểm tra các tệp đã lên GitHub. Gửi URL fork qua **LMS, mục Day 22**, trước **23:59 ngày 08/12/2026, giờ Việt Nam (UTC+7)**.

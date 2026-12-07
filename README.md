@@ -23,39 +23,34 @@
 
 Ảnh chụp từ hai công cụ mô phỏng của Track 4: trình xem robot `track4-sim-resources` và AI20K-AV-SIM (tác giả: anh Mậu Dũng). Hai hàng trên là dữ liệu tổng hợp, bạn dùng đúng loại này trong lab.
 
-### Dữ liệu VinFast thật (bảo mật)
-
-| Chiếu điểm LiDAR lên camera trước (cam01) | Cùng pipeline trên hai chuỗi VinFast |
-|---|---|
-| <img src="guide/assets/vf-camera.png" alt="Ảnh camera VinFast có điểm LiDAR tô màu theo độ sâu và hộp 3D dự đoán" width="420"> | <img src="guide/assets/vf-bev.png" alt="Nhìn từ trên xuống hai chuỗi VinFast: mặt đường xám, điểm vật thể xanh, hộp đỏ" width="420"> |
-| Điểm LiDAR tô theo độ sâu, hộp trắng là hộp L-shape chiếu ngược lên ảnh (TODO 7) | Chuỗi 01: 121 hộp, phần lớn là cột, tường, cây. Chuỗi 03: mặt đường dốc, RANSAC một mặt phẳng xếp nhầm cả điểm của xe gần vào mặt đường (vệt xám hình chữ nhật) |
-
-Dữ liệu chưa có nhãn nên ảnh chỉ có hộp dự đoán. Ảnh thuộc thoả thuận bảo mật của chương trình: chỉ dùng trong lab, không chia sẻ ra ngoài.
-
 ## Chọn nhánh
 
 | | Nhánh Robot | Nhánh xe tự hành (AV) |
 |---|---|---|
 | Thư mục | [`robot/`](robot/README.md) | [`av/`](av/README.md) |
 | Nội dung | Depth từ camera đầu robot (cảnh MuJoCo trong nhà) + LiDAR: back-project, chiếu z-buffer, metric depth, căn scale/shift, RANSAC mặt đất, DBSCAN, chấm box | Pipeline LiDAR cổ điển trên chuỗi ONCE tổng hợp: đổi trục, RANSAC mặt đường, gom cụm grid/DBSCAN, hộp L-shape, IoU hộp xoay, ghép Hungarian, lỗi cảm biến |
-| Số TODO | 7 | 7 (9 khối code) |
+| Số TODO | 9 | 8 |
 | Nguồn mã | Repo mô phỏng robot `track4-sim-resources` của Track 4 | AI20K-AV-SIM (tác giả: anh Mậu Dũng), MIT licence, xem [`av/NOTICE`](av/NOTICE) |
-| Bonus (+10) | Mô hình Depth Anything V2 (relative / metric), hoặc KITTI / VinFast | Chuỗi ONCE-style thật, hoặc tiêu chí L-shape khác |
-| Tên repo nộp | `K5-L3L4-Track4-DAY22-HoVaTen-MSSV-Robot` | `K5-L3L4-Track4-DAY22-HoVaTen-MSSV-AV` |
+| Bonus (+10) | Depth Anything V2 hoặc KITTI / VinFast | Chuỗi ONCE-style thật, tiêu chí L-shape khác, cờ tin cậy hoặc lưới chiếm dụng |
+| Tên fork | [Mẫu tên Robot](robot/SUBMISSION.md#tên-repo) | [Mẫu tên AV](av/SUBMISSION.md#tên-repo) |
 
 Gợi ý chọn: thích camera, depth, robot trong nhà → **Robot**. Thích LiDAR xe, box xoay, đánh giá detection → **AV**. Không nhánh nào dễ hơn hẳn. Rubric mỗi nhánh đều 100 điểm: 30 code TODO · 15 file kết quả · 15 quét và chọn thiết lập · 40 báo cáo, cộng bonus +10.
 
 > Đây là tài liệu hỗ trợ học tập của Track 4: các con số và ngưỡng là khuyến nghị cho buổi lab, không phải yêu cầu đánh giá chính thức của chương trình.
 
-## Bắt đầu
+## Bước 0 · Fork và clone
+
+1. Mở link repo Student Day 22 mà Key Coach gửi trước buổi lab và bấm **Fork** về tài khoản GitHub của bạn.
+2. Đặt tên theo mẫu của nhánh đã chọn. Dùng level thực tế của bạn (`L3` hoặc `L4`) và để fork ở chế độ **public**.
+3. Mở fork, chọn **Code → HTTPS** và sao chép URL. Thay `TAI_KHOAN` và `TEN_FORK` bằng thông tin của fork khi chạy lệnh.
 
 ```bash
-git clone <link repo đề do Key Coach gửi>
-cd K5-L3L4-Track4-Day22-3D-Perception
-cd robot      # hoặc: cd av
+git clone https://github.com/TAI_KHOAN/TEN_FORK.git
+cd TEN_FORK
+git remote get-url origin
 ```
 
-Sau đó làm theo README của nhánh. **Mọi lệnh chạy từ bên trong thư mục nhánh**, venv cũng tạo trong thư mục đó. Hướng dẫn trực quan (mở bằng trình duyệt, chạy cả khi offline): [guide/index.html](guide/index.html).
+`origin` phải là URL fork của bạn. Chạy `cd robot` hoặc `cd av`, rồi làm theo README của nhánh để tạo môi trường và chạy lab. Bạn có thể mở [hướng dẫn trực quan](guide/index.html) bằng trình duyệt.
 
 ## Lịch buổi học (3 giờ)
 
@@ -63,10 +58,10 @@ Sau đó làm theo README của nhánh. **Mọi lệnh chạy từ bên trong th
 
 ```mermaid
 flowchart LR
-    S["0:00 Cài đặt<br/>5 test có sẵn PASS"] --> C["0:10 Camera<br/>TODO 1–2"]
-    C --> D["0:40 Chấm depth<br/>TODO 3–4"]
-    D --> L["1:15 LiDAR<br/>TODO 5–7"]
-    L --> W["2:00 Quét tham số<br/>chọn seed 0–4, báo 5–9"]
+    S["0:00 Cài đặt<br/>7 test có sẵn PASS"] --> C["0:10 Camera<br/>TODO 1–2"]
+    C --> D["0:35 Depth, stereo và TUM<br/>TODO 3–4, 8–9"]
+    D --> L["1:25 LiDAR<br/>TODO 5–7"]
+    L --> W["2:05 Quét tham số<br/>chọn seed 0–4, báo 5–9"]
     W --> R["2:30 Báo cáo<br/>verify.py --rerun"]
 ```
 
@@ -76,7 +71,7 @@ flowchart LR
 flowchart LR
     S["0:00 Cài đặt<br/>13 test có sẵn PASS"] --> G["0:10 Trục + mặt đường<br/>TODO 1–2"]
     G --> B["0:50 Cụm, hộp, IoU<br/>TODO 3–6"]
-    B --> A["1:40 TODO 7<br/>run_all all + select"]
+    B --> A["1:40 TODO 7–8<br/>run_all all + select"]
     A --> R["2:20 Báo cáo<br/>verify.py --rerun"]
 ```
 
@@ -99,13 +94,13 @@ Bản đầy đủ: [quy tắc chung](RULES.md) và quy tắc riêng của nhán
 > [!IMPORTANT]
 > - **Chọn trên tập tuning, báo trên tập giữ lại.** Robot: chọn trên seed 0–4, báo seed 5–9. AV: chọn trên seed 0–2, báo seed 3–4. Chọn bằng chính tập báo cáo thì số đo lạc quan hơn thực tế.
 > - **Mọi số trong báo cáo lấy từ file kết quả do code nộp sinh ra.** Không sửa tay file kết quả, không sửa hay xoá test, không sửa `verify.py`, không đổi seed hay lưới quét bắt buộc.
-> - **Ảnh VinFast trong README do chương trình cung cấp theo thoả thuận bảo mật bạn đã ký:** chỉ xem trong chương trình, không chụp lại hay chia sẻ ra ngoài. Bài nộp của bạn không được thêm file, ảnh, điểm hay nhãn VinFast, kể cả ảnh tự vẽ từ khung VinFast. Bộ VinFast có điều khoản bảo mật, chỉ dùng cho học thuật trong chương trình. Báo cáo chỉ ghi số tổng hợp (precision, recall, mean IoU…).
+> - **Chỉ dùng VinFast khi chương trình cấp quyền.** Trong bài nộp chỉ ghi số tổng hợp, ví dụ precision, recall hoặc mean IoU. Giữ ảnh, điểm, nhãn và hình vẽ từ VinFast ngoài repo.
 > - **Đọc dữ liệu thật từ đường dẫn ngoài repo** (`VF_ROOT`, `VF_LABELS`, `--kitti-root`). Không chép KITTI, ONCE hay VinFast vào repo, không xoá các dòng chặn trong `.gitignore`.
 > - Không commit token, mật khẩu hay khoá API (kể cả token Hugging Face).
 
 ## Nộp bài
 
-Chỉ nộp **một** nhánh. Trong nhánh đã chọn, chạy `python verify.py --rerun` rồi làm theo SUBMISSION của nhánh đó. Hạn mặc định **23:59 ngày 08/12/2026 (UTC+7)**, trừ khi Key Coach thông báo mốc khác.
+Chỉ nộp **một** nhánh. Theo [hướng dẫn nộp Robot](robot/SUBMISSION.md) hoặc [hướng dẫn nộp AV](av/SUBMISSION.md) để kiểm tra và đẩy đủ tệp. Gửi URL fork **public** qua **LMS, mục Day 22**, trước **23:59 ngày 08/12/2026, giờ Việt Nam (UTC+7)**.
 
 ## Bản đồ repo
 
@@ -114,16 +109,16 @@ README.md             trang này
 RULES.md              quy tắc chung cho cả hai nhánh
 guide/index.html      hướng dẫn trực quan chung;  guide/assets/  ảnh sim và biểu đồ đo
 robot/                nhánh Robot
-  perc3d/             camera.py (TODO 1–2) · metrics.py (TODO 3–4) · lidar.py (TODO 5–7) · data.py · predict.py
+  perc3d/             camera.py (TODO 1–2) · metrics.py (TODO 3–4, 8) · lidar.py (TODO 5–7) · stereo.py (TODO 9)
   run_all.py          depth · ground · sweep · all
   tests/test_todos.py chạy bằng: python tests/test_todos.py
-  verify.py           kiểm bài trước khi nộp;  report_template.md  mẫu báo cáo 5 câu
+  verify.py           kiểm bài trước khi nộp;  report_template.md  mẫu báo cáo 6 câu
 av/                   nhánh xe tự hành
-  lidarlab/           once.py · ground.py · perception.py · project.py (TODO 1–7) · faults.py · data.py
+  lidarlab/           once.py · ground.py · perception.py · project.py (TODO 1–7) · fusion.py (TODO 8)
   run_all.py          pipeline · all · select · faults · viewer
   viewer/             realdata.html: xem chuỗi LiDAR trên trình duyệt (lấy từ AI20K-AV-SIM)
   tests/              test_reference.py (13 test có sẵn) · test_todos.py
-  verify.py           kiểm bài trước khi nộp;  report_template.md  mẫu báo cáo 6 câu
+  verify.py           kiểm bài trước khi nộp;  report_template.md  mẫu báo cáo 8 câu
 ```
 
 <details>
@@ -147,7 +142,7 @@ av/                   nhánh xe tự hành
 
 - **Nhánh Robot:** cảnh MuJoCo, camera đầu robot G1 và khung LiDAR tổng hợp lấy từ repo mô phỏng robot `track4-sim-resources` của Track 4. Giao thức chấm depth theo KITTI. Mô hình bonus Depth Anything V2 Small (Apache-2.0).
 - **Nhánh AV:** mã `av/lidarlab/` và trình xem `av/viewer/` lấy từ **AI20K-AV-SIM (tác giả: anh Mậu Dũng)**, MIT licence, "Copyright (c) 2026 av-sim contributors". Xem [`av/LICENSE`](av/LICENSE) và [`av/NOTICE`](av/NOTICE). Dữ liệu tổng hợp theo định dạng ONCE.
-- Ảnh trong `guide/assets/` chụp từ hai công cụ trên hoặc vẽ bằng `tools/render_readme_figures.py`, phần lớn từ cảnh tổng hợp có seed; hai ảnh `vf-*.png` vẽ từ khung VinFast thật, thuộc thoả thuận bảo mật.
+- Ảnh trong `guide/assets/` minh họa bằng cảnh mô phỏng. Mẫu RGB-D công khai của Robot có ghi công riêng tại [robot/tum_sample/LICENSE.md](robot/tum_sample/LICENSE.md).
 
 VinUniversity · AI20K · Track 4.
 
