@@ -19,7 +19,7 @@
 |---|---|
 | <img src="docs/assets/sim-g1.png" alt="Robot Unitree G1 trong phòng MuJoCo" width="420"> | <img src="docs/assets/avsim-data.png" alt="Chuỗi LiDAR tổng hợp có nhãn trong trình xem AV-SIM" width="420"> |
 | <img src="docs/assets/robot-depth.png" alt="Ảnh camera, depth thật, depth dự đoán và đám mây điểm" width="420"> | <img src="docs/assets/av-bev.png" alt="Box L-shape nhìn từ trên xuống, không lỗi và mất 75% điểm" width="420"> |
-| Ảnh → depth → đám mây điểm 3D. Depth Anything V2 Small, căn trong không gian disparity: AbsRel 0,061 | Cùng một khung: không lỗi bắt 9/9 xe, mất 75% điểm LiDAR thì còn 0/8 |
+| Ảnh → depth → đám mây điểm 3D. Depth Anything V2 Small, căn trong không gian disparity: AbsRel 0,061 | Đám mây điểm LiDAR trước và sau khi mô phỏng mất 75% số điểm. |
 
 Ảnh chụp từ hai công cụ mô phỏng của Track 4: trình xem robot `track4-sim-resources` và AI20K-AV-SIM (tác giả: anh Mậu Dũng). Hai hàng trên là dữ liệu tổng hợp, bạn dùng đúng loại này trong lab.
 

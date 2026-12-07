@@ -184,7 +184,9 @@ Cách đọc phân loại lỗi:
      <img src="../../docs/assets/av-bev.png" alt="Hộp L-shape nhìn từ trên xuống: không lỗi và mất 75% điểm" width="100%">
    </p>
 
-   Cùng một khung nhìn từ trên xuống (xanh nét đứt: nhãn, đỏ: hộp L-shape). Không lỗi: bắt 9/9 xe. Mất 75% điểm: 0/8, vì cụm còn quá ít điểm và bị bộ lọc kích thước loại. Trên toàn bộ seed của bài chấm mẫu, recall giảm từ 0,833 xuống 0,425.
+   Hai hình nhìn từ trên xuống minh họa tác động của việc mất 75% số điểm LiDAR. Nét đứt xanh là nhãn, nét đỏ là hộp L-shape. Khi cụm còn quá ít điểm, bộ lọc kích thước có thể loại cụm.
+
+   Khi trả lời Q5, lấy recall từ `results.json["faults"]`. Phép đo Q5 giữ cùng tập nhãn cho mọi điều kiện lỗi. Trong lượt chạy mẫu trên toàn bộ seed, recall giảm từ 0,833 xuống 0,425 khi mất 75% số điểm.
 
 5. Tuỳ chọn, so sánh tách mặt đường bằng Patchwork++ (không bắt buộc, không phải TODO):
 
