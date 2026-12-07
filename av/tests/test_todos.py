@@ -1,4 +1,4 @@
-"""Tests of the 7 TODOs. In the student copy every test here fails with NotImplementedError
+"""Tests of the 8 TODOs. In the student copy every test here fails with NotImplementedError
 until the matching TODO is written. Run one TODO:  python -m pytest -q tests/test_todos.py -k todo3
 """
 import json
@@ -13,6 +13,7 @@ from lidarlab.ground import ransac_ground, ransac_ground_js
 from lidarlab.once import box_to_vehicle, parse_calib, points_to_vehicle, resolve_axes, wrap_pi
 from lidarlab.perception import (_clip, bev_corners, dbscan, evaluate_detections, fit_lshape, iou_bev, run_pipeline,
                                  visible_labels)
+from lidarlab.fusion import iou_2d
 from lidarlab.project import make_camera, project_points
 
 ONCE = {"name": "once", "yaw": math.pi / 2}
@@ -327,6 +328,20 @@ def test_todo7_clip_and_behind():
             assert np.isnan(uv_c[k]).all()
     assert ok[2] and uv[2, 0] < 0  # projects (inside r_max) but left of the image ...
     assert not ok_c[2]  # ... so clip=True rejects it
+
+
+# ----------------------------------------------------------------------------- TODO 8
+
+def test_todo8_iou_2d_known_answers():
+    assert iou_2d((0, 0, 10, 10), (5, 5, 15, 15)) == pytest.approx(25 / 175)  # 25 / (100 + 100 - 25) = 1/7
+    assert iou_2d((0, 0, 10, 10), (0, 0, 10, 10)) == pytest.approx(1.0)
+    assert iou_2d((0, 0, 10, 10), (20, 20, 30, 30)) == 0.0  # disjoint
+    assert iou_2d((0, 0, 10, 10), (10, 0, 20, 10)) == 0.0  # touching edge: no area
+    assert iou_2d((0, 0, 10, 10), (2, 2, 4, 4)) == pytest.approx(0.04)  # containment: 4 / 100
+    assert iou_2d((0, 0, 10, 10), (5, 5, 5, 5)) == 0.0  # degenerate box
+    a, b = (3, 4, 20, 18), (10, 1, 30, 12)
+    assert iou_2d(a, b) == pytest.approx(iou_2d(b, a))  # symmetric
+    assert 0.0 < iou_2d(a, b) < 1.0
 
 
 # ----------------------------------------------------------------------------- end to end

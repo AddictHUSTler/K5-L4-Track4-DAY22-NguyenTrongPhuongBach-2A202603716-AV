@@ -43,6 +43,20 @@ Recall theo loại lỗi (`results.json["faults"]`): <điền>
 
 Lỗi nào làm recall giảm mạnh nhất, vì sao: <điền>
 
+Q5b (chỉ khi làm bonus C). Cờ tin cậy (`results.json["reliability"]`): <điền: ngưỡng chọn trên seed 0–2; tỉ lệ khung bị gắn cờ theo từng lỗi trên seed 3–4; báo động giả trên dữ liệu sạch>
+
+## 5b. Lệch ngoại tham số camera (Q7)
+
+Tính tay: yaw 2° ở 30 m lệch khoảng 30·tan 2° ≈ <điền> m. Số đo từ `results/extrinsic.csv` (easy): lệch pixel trung vị, IoU 2D, recall/precision hợp nhất ở (0,1 m, 2°) và (0,2 m, 5°): <điền>
+
+Vì sao tịnh tiến 0,1–0,2 m ít hại hơn quay 2–5°: <điền>
+
+## 5c. Hợp nhất camera và LiDAR (Q8)
+
+Từ `results/fusion.csv` (phạm vi trong tầm nhìn camera): precision trước/sau <điền>, recall trước/sau <điền>. Camera ở đây là camera giả lập từ nhãn thật (lạc quan): <điền nhận xét về điều này>
+
+Độ trễ (`results.json["latency"]`, p50 / p95 ms, grid và DBSCAN): <điền>
+
 ## 6. Đề xuất cấu hình và rủi ro còn lại
 
 - Tiêu chí chọn (chỉ dùng seed 0–2): <điền>

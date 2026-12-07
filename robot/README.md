@@ -34,16 +34,17 @@ Mở [hướng dẫn tương tác](guide/index.html) trong trình duyệt để 
 
 ```mermaid
 flowchart LR
-    S["0:00 Cài đặt<br/>5 test có sẵn PASS"] --> C["0:10 Camera<br/>TODO 1–2"]
-    C --> D["0:40 Chấm depth<br/>TODO 3–4"]
-    D --> L["1:15 LiDAR<br/>TODO 5–7"]
-    L --> W["2:00 Quét tham số<br/>chọn seed 0–4, báo 5–9"]
+    S["0:00 Cài đặt<br/>7 test có sẵn PASS"] --> C["0:10 Camera<br/>TODO 1–2"]
+    C --> D["0:35 Chấm depth<br/>TODO 3–4, 8"]
+    D --> T["1:05 Stereo + TUM thật<br/>TODO 9"]
+    T --> L["1:25 LiDAR<br/>TODO 5–7"]
+    L --> W["2:05 Quét tham số<br/>chọn seed 0–4, báo 5–9"]
     W --> R["2:30 Báo cáo<br/>verify.py --rerun"]
 ```
 
 > [!IMPORTANT]
 > - Chọn thiết lập trên seed **0–4**, báo số cuối trên seed **5–9**.
-> - Mọi số trong báo cáo lấy từ `results.json` / `results/sweep.csv` do code của bạn sinh ra. Không sửa tay file kết quả, không sửa test hay `verify.py`, không đổi seed hay lưới quét.
+> - Mọi số trong báo cáo lấy từ `results.json` / `results/*.csv` do code của bạn sinh ra. Không sửa tay file kết quả, không sửa test hay `verify.py`, không đổi seed hay lưới quét.
 > - **Ảnh VinFast trong README do chương trình cung cấp theo thoả thuận bảo mật bạn đã ký:** chỉ xem trong chương trình, không chụp lại hay chia sẻ ra ngoài. Bài nộp của bạn không được thêm file, ảnh, điểm hay nhãn VinFast, kể cả ảnh tự vẽ từ khung VinFast. Báo cáo chỉ ghi số tổng hợp.
 
 ## Bước 0 · Cài đặt (10 phút)
@@ -101,7 +102,7 @@ Sai số round-trip là sai lệch lớn nhất khi chiếu ngược rồi chi�
 
 Từ trái qua phải: ảnh camera đầu robot, depth thật, depth của Depth Anything V2 Small sau khi căn trong không gian disparity (AbsRel 0,061), và đám mây điểm sau TODO 1. Bước 2 giải thích vì sao phải căn trong disparity.
 
-## Bước 2 · Chấm depth và căn chỉnh tỉ lệ (35 phút)
+## Bước 2 · Chấm depth và căn chỉnh tỉ lệ (30 phút)
 
 File `perc3d/metrics.py`.
 
@@ -109,6 +110,7 @@ File `perc3d/metrics.py`.
 |---|---|---|
 | 3 `depth_metrics(pred, gt, median_scaling=True)` | giao thức KITTI/monodepth2: chỉ chấm pixel GT hữu hạn trong `(min_depth, max_depth)`; kẹp pred `≥ min_depth`; nếu `median_scaling` thì nhân `scale = median(gt)/median(pred)`; kẹp lại về `[min_depth, max_depth]` **sau** khi nhân. Trả `abs_rel`, `sq_rel`, `rmse`, `delta1..3`, `scale`, `pixels` | `test_todo3_depth_metrics` |
 | 4 `fit_scale_shift(pred, gt, space)` | bình phương tối thiểu tìm `s`, `t`. `space='depth'`: `s·pred + t ≈ gt`. `space='disparity'`: `s·pred + t ≈ 1/gt`, rồi trả depth `1/(s·pred + t)` | `test_todo4_fit_scale_shift` |
+| 8 `xyz_error(pred, gt, K)` | sai số 3D theo mét trên pixel GT hợp lệ có pred hữu hạn: `|pred − gt| · ‖((u−cx)/fx, (v−cy)/fy, 1)‖` (cùng tia, nên khoảng cách 3D = sai số depth × độ dài tia). Trả `xyz_median_m`, `xyz_p95_m`, `pixels`; `ValueError` nếu sai kích thước hoặc không còn pixel | `test_todo8_xyz_error` |
 
 `run_all.py depth` chấm hai predictor giả lập, mỗi predictor theo bốn cách căn chỉnh (`none`, `median`, `lsq_depth`, `lsq_disparity`):
 
@@ -117,11 +119,46 @@ File `perc3d/metrics.py`.
 
 `AbsRel = mean(|pred − gt| / gt)`. `AbsRel = 0,05` nghĩa là trung bình sai 5 % khoảng cách, tức sai khoảng 10 cm ở vật cách 2 m. `δ1` là tỉ lệ pixel có `max(pred/gt, gt/pred) < 1,25`.
 
+AbsRel là tỉ lệ; robot cần biết sai bao nhiêu **mét**. `xyz_p95_m` trả lời câu đó: 95 % điểm 3D sai ít hơn giá trị này. Đuôi p95 quan trọng hơn median vì va chạm đến từ các điểm sai nhiều nhất (thường ở mép vật).
+
 ### Vì sao mô hình tương đối cần căn chỉnh trong không gian disparity
 
 Một ảnh đơn không cho biết thang đo tuyệt đối. Mô hình tương đối được huấn luyện với loss bất biến với tỉ lệ và độ dời **trên inverse depth**. Đầu ra của nó chỉ đúng tới một phép affine `s·d + t` trên disparity. Phép affine đó không phải phép affine trên depth: `1/(s·d + t)` không thể viết thành `α·depth + β`. Vì vậy chỉ nhân median (một tỉ lệ) hoặc khớp `s`, `t` trên depth đều để lại sai số hệ thống. Khớp `s`, `t` trên `1/gt` đưa về đúng mô hình sinh ra dữ liệu.
 
 Mô hình metric (ví dụ Depth Anything V2 Metric) đã cho depth theo mét. Nếu nó chỉ lệch thang đo thì median scaling đủ, và không cần khớp trên disparity. Khi chấm mô hình metric, báo cả hàng `none` vì đó là số dùng được khi không có GT.
+
+### 2b · Khi chạy thật không có GT dày: căn bằng điểm LiDAR thưa
+
+`median` và `lsq_*` ở trên dùng **toàn bộ** GT, điều không có trên robot. `python run_all.py sparse` gọi lại đúng `fit_scale_shift` (TODO 4) nhưng chỉ đưa vào các pixel mà một LiDAR quét thưa chạm tới (`sparse_lidar_like`, mỗi 6/12/24 hàng, mỗi 2 cột ≈ 7,5 / 3,8 / 1,9 % pixel), rồi chấm trên mọi pixel GT. Pixel NaN trong mục tiêu bị bỏ qua, nên không cần TODO mới. Kết quả ghi `results/sparse_sweep.csv`.
+
+Với predictor giả lập, nhiễu độc lập từng pixel nên 2 % pixel đã đủ ước `s`, `t` gần như bằng GT dày. Trên dữ liệu thật, điểm LiDAR dồn ở vài hàng và nhiễu có tương quan, nên mật độ tối thiểu phải đo lại (xem Bước 2d).
+
+## Bước 2c · Stereo SGBM: depth tuyệt đối không cần học (15 phút)
+
+File `perc3d/stereo.py`. Hai camera song song cách nhau baseline `B = 0,12 m`. Một điểm ở độ sâu `z` lệch `d = f·B/z` pixel giữa ảnh trái và phải. `sgbm(left, right, num_disparities, block_size)` đã có sẵn (OpenCV `StereoSGBM`, `P1 = 8·block²`, `P2 = 32·block²`, disparity trả về chia 16, pixel không khớp là NaN).
+
+| TODO | Bạn viết | Test |
+|---|---|---|
+| 9 `disparity_to_depth(disparity, focal_px, baseline)` | `z = f·B/d`; NaN nếu `d ≤ 0` hoặc không hữu hạn | `test_todo9_disparity_to_depth` |
+
+`camera.render(..., baseline=0.12, texture=True)` render ảnh phải và phủ kết cấu nhiễu cố định theo toạ độ thế giới (depth không đổi). Không có kết cấu, block matching không tìm được điểm tương ứng trên mặt màu phẳng.
+
+```bash
+python run_all.py stereo
+```
+
+Lệnh quét `numDisparities ∈ {16, 32, 48}` × `blockSize ∈ {3, 5, 7, 9}` trên seed 0–4, chọn cấu hình `xyz_p95_m` nhỏ nhất trong các cấu hình có độ phủ ≥ 0,8, rồi báo trên seed 5–9. Lệnh cũng chạy lại cấu hình đó trên ảnh **không kết cấu** để thấy SGBM hỏng. `numDisparities` là disparity lớn nhất, nên đặt ra **độ sâu gần nhất** đo được: `z_min = f·B/numDisparities`.
+
+## Bước 2d · Ảnh RGB-D thật (TUM): từ depth thưa ra depth dày (5 phút chạy, đọc kết quả)
+
+`robot/tum_sample/` có 8 cặp RGB/depth thật của TUM RGB-D `freiburg1_xyz` (Kinect v1, CC BY 4.0, xem `tum_sample/LICENSE.md`). `perc3d/tum.py` đọc ở nửa độ phân giải (320 × 240), depth PNG 16-bit chia 5000 ra mét, 0 là thiếu.
+
+```bash
+python run_all.py tum                    # 1 / 5 / 10 % điểm depth, nội suy nearest và linear
+python run_all.py tum --predictor hf     # bonus A: Depth Anything căn bằng chính các điểm thưa đó
+```
+
+Chỉ chấm trên pixel hợp lệ **không** được đưa vào làm đầu vào; nếu không, chép lại đầu vào cũng đạt sai số 0. Để ý: `linear` có RMSE thấp hơn nhưng `xyz_p95_m` cao gấp đôi `nearest`, vì nội suy tuyến tính bắc cầu qua mép vật, tạo điểm "bay" giữa tiền cảnh và hậu cảnh.
 
 ## Bước 3 · LiDAR: mặt đường, cụm, box (45 phút)
 
@@ -136,7 +173,7 @@ File `perc3d/lidar.py`. `perc3d/data.py` sinh khung LiDAR tổng hợp theo seed
 `dbscan`, `bev_iou` (box xoay, cắt đa giác) và `match` (thuật toán Hungary) đã có sẵn. Đọc chúng trước khi viết TODO 7.
 
 ```bash
-python tests/test_todos.py                                     # cả 13 test PASS
+python tests/test_todos.py                                     # cả 17 test PASS
 python run_all.py ground --seeds 5 6 7 8 9                     # mặc định threshold 0.15, eps 0.6
 python run_all.py ground --seeds 5 --threshold 0.3 --eps 0.4   # thử một thiết lập khác
 ```
@@ -155,13 +192,13 @@ Ngoài precision và recall, khung tổng hợp có nhãn từng điểm nên `r
 
 Seed 5 với `threshold 0.2`, `eps 0.8`: P 0,39, R 0,88, F1 0,54. Recall cao nhưng precision thấp vì cột, tường và chướng ngại thấp cũng thành box (false positive), còn box thẳng trục ôm ô tô xoay có IoU thấp. Thiết lập mặc định (0.15 / 0.6) chỉ đạt F1 0,312 trên seed 5–9, nên Bước 4 mới cần quét tham số. Nhưng F1 cao nhất chưa chắc là lựa chọn tốt: xem thêm `low_obstacle_points_lost`.
 
-## Bước 4 · Quét tham số và chọn thiết lập (30 phút)
+## Bước 4 · Quét tham số và chọn thiết lập (25 phút)
 
 ```bash
 python run_all.py all
 ```
 
-Lệnh này chạy Bước 1–3 với thiết lập mặc định và quét `threshold ∈ {0.1, 0.15, 0.2, 0.3}` × `eps ∈ {0.4, 0.6, 0.8}` trên seed **0–4** (seed tuning). Kết quả ghi vào `results.json` và `results/sweep.csv` (60 dòng = 12 thiết lập × 5 seed). `results.json` có cả thiết lập mặc định và thiết lập F1 cao nhất trên seed tuning, đều chấm lại trên seed **5–9** (seed giữ lại).
+Lệnh này chạy Bước 1–3 với thiết lập mặc định và quét `threshold ∈ {0.1, 0.15, 0.2, 0.3}` × `eps ∈ {0.4, 0.6, 0.8}` trên seed **0–4** (seed tuning). Kết quả ghi vào `results.json` và `results/sweep.csv` (60 dòng = 12 thiết lập × 5 seed); lệnh cũng chạy `sparse`, `stereo`, `tum` và ghi `results/sparse_sweep.csv`, `results/stereo_sweep.csv`, `results/tum.csv`. `results.json` có cả thiết lập mặc định và thiết lập F1 cao nhất trên seed tuning, đều chấm lại trên seed **5–9** (seed giữ lại).
 
 Chọn thiết lập trên seed 0–4. Báo số cuối trên seed 5–9. Nếu bạn chọn bằng chính các khung dùng để báo cáo, số đo sẽ lạc quan hơn thực tế.
 
@@ -173,19 +210,20 @@ python run_all.py ground --seeds 5 6 7 8 9 --threshold 0.2 --eps 0.8 --out resul
 
 ## Bước 5 · Báo cáo (30 phút)
 
-Chép `report_template.md` thành `report.md` và trả lời năm câu hỏi bằng số trong `results.json` và `results/sweep.csv`.
+Chép `report_template.md` thành `report.md` và trả lời sáu câu hỏi bằng số trong `results.json` và `results/*.csv`.
 
-1. **Depth và median scaling.** So hàng `none` và `median` của predictor `noisy`. AbsRel có nghĩa vật lý gì ở khoảng cách 2 m và 7 m? Vì sao phải nhân median khi chấm, và vì sao số sau median scaling không phải là độ chính xác khi chạy thật?
-2. **Mô hình tương đối.** So bốn hàng của predictor `relative`. Giải thích vì sao `lsq_disparity` tốt hơn hẳn `median` và `lsq_depth`. Một mô hình metric sẽ cần cách căn chỉnh nào?
+1. **Depth và median scaling.** So hàng `none` và `median` của predictor `noisy`. Dùng `xyz_after_lsq.xyz_p95_m`: robot sai tối đa bao nhiêu mét với 95 % điểm? Vì sao phải nhân median khi chấm, và vì sao số sau median scaling không phải là độ chính xác khi chạy thật?
+2. **Mô hình tương đối và điểm thưa.** So bốn hàng của predictor `relative`; giải thích vì sao `lsq_disparity` tốt hơn hẳn. (2b) Theo `sparse_align`, AbsRel và `xyz_p95_m` đổi thế nào khi chỉ có 7,5 / 3,8 / 1,9 % pixel LiDAR? Vì sao kết luận này có thể không giữ trên dữ liệu thật?
 3. **Ngưỡng mặt đường.** Dùng sweep, mô tả cách `threshold` đánh đổi giữa `ground_recall`, `object_points_lost` và `low_obstacle_points_lost`. Ngưỡng nào bạn chấp nhận cho một robot phải tránh vật thấp?
 4. **DBSCAN và box.** Vì sao số box mỗi khung lớn hơn nhiều so với số box nhãn? Khi nào DBSCAN gộp hai vật hoặc tách một vật? `eps` nên thay đổi theo khoảng cách thế nào khi mật độ điểm LiDAR giảm theo khoảng cách?
-5. **Đề xuất và rủi ro.** Ghi thiết lập chọn (`threshold`, `eps`), lý do chọn trên seed 0–4 và số đo trên seed 5–9. Nêu một rủi ro còn lại khi chuyển sang dữ liệu thật (KITTI hoặc VinFast nếu có).
+5. **Stereo và ảnh thật.** Cấu hình SGBM chọn trên seed 0–4 và số trên seed 5–9 (AbsRel, độ phủ, `xyz_p95_m`). Vì sao ảnh không kết cấu hỏng? Trên TUM, so `nearest` và `linear` ở 1 / 5 / 10 %: vì sao RMSE và p95 xếp hạng ngược nhau, và robot nên tin chỉ số nào?
+6. **Đề xuất và rủi ro.** Ghi thiết lập chọn (`threshold`, `eps`), lý do chọn trên seed 0–4 và số đo trên seed 5–9. Nêu một rủi ro còn lại khi chuyển sang dữ liệu thật (KITTI hoặc VinFast nếu có).
 
 ## Bước 6 · Bonus (+10, tùy chọn)
 
 Chọn một trong hai hướng.
 
-**A. Mô hình depth thật trên ảnh MuJoCo.** Cần cài thêm (khoảng vài trăm MB) và tải trọng số khoảng 100 MB vào cache Hugging Face ở lần chạy đầu:
+**A. Mô hình depth thật trên ảnh MuJoCo và ảnh TUM.** Cần cài thêm (khoảng vài trăm MB) và tải trọng số khoảng 100 MB vào cache Hugging Face ở lần chạy đầu:
 
 ```bash
 python -m pip install torch transformers
@@ -193,7 +231,7 @@ python run_all.py depth --predictor hf --out results/depth_hf.json
 python run_all.py depth --predictor hf --metric --model depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf --out results/depth_hf_metric.json
 ```
 
-Bản mặc định `Depth-Anything-V2-Small-hf` là mô hình tương đối (chấm trong không gian disparity). Bản `Metric-Indoor` cho depth theo mét và hợp với cảnh trong nhà này hơn bản `Metric-Outdoor`. So hai file với predictor giả lập và giải thích khác biệt. Ảnh render là ảnh màu phẳng, không có kết cấu, nên đây không phải đánh giá công bằng cho mô hình.
+Bản mặc định `Depth-Anything-V2-Small-hf` là mô hình tương đối (chấm trong không gian disparity). Bản `Metric-Indoor` cho depth theo mét và hợp với cảnh trong nhà này hơn bản `Metric-Outdoor`. So hai file với predictor giả lập và giải thích khác biệt. Thêm `python run_all.py tum --predictor hf` (ghi `results/tum_hf.csv`): mô hình được căn scale/shift chỉ bằng 1 / 5 / 10 % điểm depth thật; so với nội suy thuần. Ảnh render là ảnh màu phẳng, không có kết cấu, nên đây không phải đánh giá công bằng cho mô hình.
 
 **B. LiDAR thật.** Chạy `ground` trên ít nhất 20 khung thật và so với khung tổng hợp.
 
@@ -248,7 +286,7 @@ perc3d/predict.py    predictor giả lập (noisy, relative) và Depth Anything 
 run_all.py           depth · ground · sweep · all
 tests/test_todos.py  test của bạn: python tests/test_todos.py
 verify.py            kiểm bài trước khi nộp
-report_template.md   mẫu báo cáo 5 câu
+report_template.md   mẫu báo cáo 6 câu
 ```
 
 ## Ghi công

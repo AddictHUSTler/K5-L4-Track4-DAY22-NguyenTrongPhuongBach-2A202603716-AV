@@ -12,10 +12,10 @@ Các đường dẫn tính từ thư mục `robot/`.
 
 | File | Nội dung |
 |---|---|
-| `perc3d/camera.py`, `perc3d/metrics.py`, `perc3d/lidar.py` | TODO 1–7 |
+| `perc3d/camera.py`, `perc3d/metrics.py`, `perc3d/stereo.py`, `perc3d/lidar.py` | TODO 1–9 |
 | `results.json` | output của `python run_all.py all` |
 | `results/sweep.csv` | 60 dòng quét tham số |
-| `report.md` | trả lời 5 câu hỏi, theo `report_template.md` |
+| `report.md` | trả lời 6 câu hỏi, theo `report_template.md` |
 | `results/depth_hf*.json` hoặc `results/ground_choice.json` | tùy chọn (bonus hoặc thiết lập tự chọn) |
 
 **Không commit file VinFast hay ảnh/biểu đồ vẽ từ khung VinFast.** Số tổng hợp trong báo cáo thì được. Kết quả dữ liệu thật nằm trong `runs/` và đã bị `.gitignore` chặn.

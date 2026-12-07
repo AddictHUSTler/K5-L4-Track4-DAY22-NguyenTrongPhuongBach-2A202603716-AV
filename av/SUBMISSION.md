@@ -10,7 +10,7 @@ Dùng mẫu `K5-L3L4-Track4-DAY22-HoVaTen-MSSV-AV`. Viết họ tên không dấ
 
 | File | Nội dung |
 |---|---|
-| `av/lidarlab/` | Mã làm TODO 1–7. Giữ các file và test khác của lab. |
+| `av/lidarlab/` | Mã làm TODO 1–8. Giữ các file và test khác của lab. |
 | `av/results.json` | Đầu ra của `python run_all.py all` (thêm `pipeline_*` nếu bạn chạy thêm, ví dụ Patchwork++). |
 | `av/results/sweep.csv` | Đầu ra sweep của `run_all.py all`. |
 | `av/report.md` | Báo cáo theo `report_template.md`, trả lời sáu câu hỏi trong README. |

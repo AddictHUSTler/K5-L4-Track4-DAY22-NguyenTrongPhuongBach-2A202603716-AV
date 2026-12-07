@@ -16,3 +16,7 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .DS_Store
+
+# committed real RGB-D sample (CC BY 4.0)
+!robot/tum_sample/
+!robot/tum_sample/**

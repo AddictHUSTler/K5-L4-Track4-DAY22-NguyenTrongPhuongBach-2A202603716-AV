@@ -59,11 +59,28 @@ def intrinsics(width, height, fovy_deg=FOVY_DEG):
     return np.array([[f, 0, (width - 1) / 2], [0, f, (height - 1) / 2], [0, 0, 1.0]])
 
 
-def render(scene, width=160, height=120, seed=0):
+def _texture(points):
+    """Deterministic value noise in [0, 1] from world coordinates (4 cm cells, two octaves).
+
+    Computed from the 3D hit point, so the left and right stereo views see the same pattern on
+    the same surface. Flat colours alone give stereo matching nothing to lock on to.
+    """
+    out = np.zeros(len(points))
+    for cell, weight in ((0.04, 0.6), (0.16, 0.4)):
+        q = np.floor(points / cell).astype(np.int64)
+        h = (q[:, 0] * 73856093) ^ (q[:, 1] * 19349663) ^ (q[:, 2] * 83492791)
+        out += weight * ((h % 1024) / 1023.0)
+    return out
+
+
+def render(scene, width=160, height=120, seed=0, baseline=0.0, texture=False):
     """Ray-cast RGB (uint8, H x W x 3) and depth (float32 metres, NaN = miss) from head_cam.
 
     scene is an MJCF string (see indoor_scene). Deterministic: no noise is added; seed is accepted
     for API symmetry with the other steps (the layout seed goes to indoor_scene).
+    baseline (metres) moves the camera along its own x axis (to the right): baseline=0.12 is the
+    right camera of a rectified stereo pair whose left camera is head_cam. texture=True modulates
+    colours with world-anchored noise so stereo matching has something to match.
     """
     model = mujoco.MjModel.from_xml_string(scene)
     data = mujoco.MjData(model)
@@ -76,16 +93,17 @@ def render(scene, width=160, height=120, seed=0):
     rays_mj = rays_cv * [1, -1, -1]
     norms = np.linalg.norm(rays_mj, axis=-1)
     world = (rays_mj / norms[..., None]) @ data.cam_xmat[cam].reshape(3, 3).T
+    origin = data.cam_xpos[cam] + baseline * data.cam_xmat[cam].reshape(3, 3)[:, 0]
     count = width * height
     ids = np.full(count, -1, dtype=np.int32)
     dist = np.full(count, -1.0)
     normals = np.zeros((count, 3))
     group = np.ones(6, dtype=np.uint8)
     try:
-        mujoco.mj_multiRay(model, data, data.cam_xpos[cam].copy(), world.reshape(-1), group, True, -1,
+        mujoco.mj_multiRay(model, data, origin.copy(), world.reshape(-1), group, True, -1,
                            ids, dist, normals.reshape(-1), count, 50.0)
     except TypeError:  # MuJoCo < 3.3 has no normal output
-        mujoco.mj_multiRay(model, data, data.cam_xpos[cam].copy(), world.reshape(-1), group, True, -1,
+        mujoco.mj_multiRay(model, data, origin.copy(), world.reshape(-1), group, True, -1,
                            ids, dist, count, 50.0)
         normals[:] = [0, 0, 1]
     hit = ids >= 0
@@ -93,6 +111,9 @@ def render(scene, width=160, height=120, seed=0):
     light = np.array([-0.3, -0.4, 1.0]) / np.linalg.norm([-0.3, -0.4, 1.0])
     shading = 0.35 + 0.65 * np.maximum(normals[hit] @ light, 0)
     rgb[hit] = model.geom_rgba[ids[hit], :3] * shading[:, None]
+    if texture:
+        points = origin + world.reshape(-1, 3)[hit] * dist[hit, None]
+        rgb[hit] *= (0.55 + 0.45 * _texture(points))[:, None]
     depth = np.full(count, np.nan)
     depth[hit] = dist[hit] / norms.ravel()[hit]
     return (np.clip(rgb.reshape(height, width, 3) * 255, 0, 255).astype(np.uint8),

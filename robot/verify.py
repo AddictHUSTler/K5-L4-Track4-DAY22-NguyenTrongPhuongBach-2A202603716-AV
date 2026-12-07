@@ -1,4 +1,4 @@
-"""Kiểm tra bài nộp Day 22: test TODO, results.json, results/sweep.csv, report.md.
+"""Kiểm tra bài nộp Day 22: test TODO, results.json, results/*.csv, report.md.
 Thêm --rerun để chạy lại toàn bộ `run_all.py all` vào thư mục tạm và so số."""
 import argparse
 import csv
@@ -15,7 +15,8 @@ sys.path.insert(0, str(HERE))
 from run_all import HELD_OUT_SEEDS, SWEEP_EPS, SWEEP_FIELDS, SWEEP_SEEDS, SWEEP_THRESHOLDS  # noqa: E402
 
 TOLERANCE = 1e-4
-SECTIONS = ("depth", "ground_default_heldout", "ground_tuned_heldout", "sweep")
+SECTIONS = ("depth", "ground_default_heldout", "ground_tuned_heldout", "sweep", "sparse_align", "stereo", "tum")
+EXTRA_CSV = ("sparse_sweep.csv", "stereo_sweep.csv", "tum.csv")
 SUMMARY_KEYS = ("precision", "recall", "f1", "mean_iou", "ground_recall", "object_points_lost",
                 "low_obstacle_points_lost")
 
@@ -91,7 +92,7 @@ def main():
                              cwd=HERE, capture_output=True, encoding="utf-8", errors="replace")
     failures = [line for line in process.stdout.splitlines() if line.startswith("FAIL")]
     diagnostic = (process.stderr.strip().splitlines() or ["lỗi khi chạy test"])[-1]
-    item("TODO 1-7 (tests/test_todos.py)", process.returncode == 0,
+    item("TODO 1-9 (tests/test_todos.py)", process.returncode == 0,
          " | ".join(failures) or diagnostic if process.returncode else "")
 
     results = None
@@ -117,6 +118,17 @@ def main():
             item(f"Bước 3-4: {key} trên seed giữ lại {list(HELD_OUT_SEEDS)}",
                  seeds == list(HELD_OUT_SEEDS) and not missing,
                  f"seeds={seeds}" + (", thiếu " + ", ".join(missing) if missing else ""))
+        ok = all("xyz_after_lsq" in predictors.get(n, {}) for n in ("noisy", "relative"))
+        item("Bước 2: có sai số XYZ (m) sau căn chỉnh (TODO 8)", ok)
+        table = results["sparse_align"].get("table", [])
+        item("Bước 2b: căn bằng điểm thưa đủ 3 mật độ × 2 predictor",
+             sum(r.get("align") == "sparse" for r in table) == 6)
+        st = results["stereo"]
+        item("Bước 5: stereo SGBM chọn trên seed tuning, báo trên seed giữ lại",
+             st.get("held_out_seeds") == list(HELD_OUT_SEEDS) and "best_heldout" in st
+             and st.get("rows") == 60)
+        tm = results["tum"]
+        item("Bước 6: TUM thật đủ 3 mật độ × 2 cách nội suy", tm.get("frames", 0) >= 4 and len(tm.get("table", [])) >= 6)
 
     sweep = None
     try:
@@ -155,6 +167,10 @@ def main():
                 if sweep is not None:
                     mismatch = compare_sweep(sweep, read_sweep(Path(folder) / "results" / "sweep.csv"))
                     item("chạy lại: sweep.csv khớp (sai lệch ≤ 1e-4)", not mismatch, mismatch)
+                for name in EXTRA_CSV:
+                    mine, fresh = HERE / "results" / name, Path(folder) / "results" / name
+                    same = mine.exists() and mine.read_text(encoding="utf-8") == fresh.read_text(encoding="utf-8")
+                    item(f"chạy lại: results/{name} khớp", same, "" if same else "thiếu hoặc khác số")
 
     print(f"\n{sum(checks)}/{len(checks)} mục PASS. Nội dung báo cáo do giảng viên chấm.")
     return 0 if all(checks) else 1

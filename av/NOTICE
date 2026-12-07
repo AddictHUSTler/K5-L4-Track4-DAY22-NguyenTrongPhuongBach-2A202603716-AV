@@ -28,8 +28,11 @@ Third-party code inside the vendored files
   at the end of this file.
 
 Written for the Day 22 lab (same MIT terms)
-  lidarlab/data.py, lidarlab/diagnose.py, lidarlab/faults.py, lidarlab/__init__.py,
-  run_all.py, verify.py, tests/, tools/, guide/ and all Markdown documents.
+  lidarlab/data.py, lidarlab/diagnose.py, lidarlab/faults.py (extrinsic fault added),
+  lidarlab/__init__.py, lidarlab/fusion.py (TODO 8, camera-LiDAR late fusion),
+  lidarlab/reliability.py (bonus C), lidarlab/occupancy.py, default_camera in
+  lidarlab/project.py, run_all.py, verify.py, tests/ (incl. test_extensions.py),
+  tools/, guide/ and all Markdown documents.
 
 Optional dependencies (not vendored, installed by the learner)
   pypatchworkpp (Patchwork++), BSD-2-Clause, used only by "--ground patchwork".

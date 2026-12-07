@@ -5,7 +5,10 @@
     python run_all.py ground --source kitti --kitti-root data/kitti/training --frames 20
     python run_all.py ground --source vinfast [--vf-root ... --vf-labels ...] --sequence sequence_01 --frames 20
     python run_all.py sweep
-    python run_all.py all        # depth + ground + sweep -> results.json and results/sweep.csv
+    python run_all.py sparse     # scale alignment from sparse LiDAR-like points, 3 densities
+    python run_all.py stereo     # SGBM on a rendered stereo pair: tune on seeds 0-4, report 5-9
+    python run_all.py tum [--predictor hf]   # real TUM RGB-D frames: sparse depth -> dense depth
+    python run_all.py all        # everything -> results.json and results/*.csv
 The default path needs no download and no network.
 """
 import argparse
@@ -22,7 +25,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from perc3d import camera, data, lidar, metrics, predict  # noqa: E402
+from perc3d import camera, data, lidar, metrics, predict, stereo, tum  # noqa: E402
 
 SWEEP_THRESHOLDS = (0.1, 0.15, 0.2, 0.3)
 SWEEP_EPS = (0.4, 0.6, 0.8)
@@ -31,6 +34,17 @@ HELD_OUT_SEEDS = (5, 6, 7, 8, 9)       # report frames for the chosen setting
 IOU_THRESHOLD = 0.3
 MAX_RANGE = 40.0
 MIN_TRUTH_POINTS = 5
+SPARSE_ROW_STEPS = (6, 12, 24)       # every 6th/12th/24th row, every 2nd column: ~8 / 4 / 2 % of pixels
+SPARSE_FIELDS = ("predictor", "align", "row_step", "seed", "anchor_pixels", "abs_rel", "delta1",
+                 "xyz_median_m", "xyz_p95_m")
+STEREO_NUM_DISPARITIES = (16, 32, 48)
+STEREO_BLOCK_SIZES = (3, 5, 7, 9)
+STEREO_MIN_COVERAGE = 0.8
+STEREO_FIELDS = ("num_disparities", "block_size", "seed", "coverage", "abs_rel", "delta1",
+                 "xyz_median_m", "xyz_p95_m")
+TUM_FRACTIONS = (0.01, 0.05, 0.10)
+TUM_METHODS = ("nearest", "linear")
+TUM_FIELDS = ("frame", "fraction", "method", "pixels", "abs_rel", "rmse", "delta1", "xyz_median_m", "xyz_p95_m")
 SWEEP_FIELDS = ("threshold", "eps", "seed", "points", "ground_recall", "object_points_lost",
                 "low_obstacle_points_lost", "boxes",
                 "truth", "tp", "fp", "fn", "precision", "recall", "mean_iou")
@@ -85,6 +99,9 @@ def run_depth(seed=0, predictor="noisy", width=320, height=240, model=predict.DE
     as_depth = pred if kind == "depth" else 1 / np.clip(pred, 1e-6, None)
     out["sparse_gt"] = {"predictor": name, "pixels": int((sparse > 0).sum()),
                         "median": metrics.depth_metrics(as_depth, np.where(sparse > 0, sparse, np.nan))}
+    for name, pred, kind in runs:   # metres of 3D error after the best (oracle) alignment
+        aligned, _, _ = metrics.fit_scale_shift(pred, depth, kind)
+        out["predictors"][name]["xyz_after_lsq"] = metrics.xyz_error(aligned, depth, K)
     return out
 
 
@@ -237,6 +254,170 @@ def print_sweep(summary):
     print(f"best F1 on tuning seeds: threshold {b['threshold']}, eps {b['eps']} (F1 {b['f1']:.3f})")
 
 
+# ---------------------------------------------------------------- sparse alignment
+
+def run_sparse(seeds=SWEEP_SEEDS, width=320, height=240):
+    """Fit scale/shift on sparse LiDAR-like pixels only, score on every dense GT pixel.
+
+    'gt_dense' is the oracle (fit on all GT pixels), impossible on a real robot; 'sparse' uses only
+    the pixels a LiDAR would hit. Same fit_scale_shift (TODO 4): NaN GT pixels are simply ignored.
+    """
+    K = camera.intrinsics(width, height)
+    rows = []
+    for seed in seeds:
+        _, depth = camera.render(camera.indoor_scene(seed), width, height)
+        for name, pred, kind in (("noisy", predict.noisy(depth, seed), "depth"),
+                                 ("relative", predict.relative(depth, seed), "disparity")):
+            anchors = [("gt_dense", 0, depth)]
+            for step in SPARSE_ROW_STEPS:
+                sparse = camera.sparse_lidar_like(depth, K, row_step=step, col_step=2)
+                anchors.append(("sparse", step, np.where(sparse > 0, sparse, np.nan)))
+            for align, step, target in anchors:
+                aligned, _, _ = metrics.fit_scale_shift(pred, target, kind)
+                m = metrics.depth_metrics(aligned, depth, median_scaling=False)
+                x = metrics.xyz_error(aligned, depth, K)
+                rows.append({"predictor": name, "align": align, "row_step": step, "seed": seed,
+                             "anchor_pixels": int(metrics.valid_mask(target).sum()),
+                             "abs_rel": m["abs_rel"], "delta1": m["delta1"],
+                             "xyz_median_m": x["xyz_median_m"], "xyz_p95_m": x["xyz_p95_m"]})
+    table = []
+    for name in ("noisy", "relative"):
+        for align, step in [("gt_dense", 0)] + [("sparse", s) for s in SPARSE_ROW_STEPS]:
+            sel = [r for r in rows if r["predictor"] == name and r["align"] == align and r["row_step"] == step]
+            table.append({"predictor": name, "align": align, "row_step": step,
+                          "anchor_fraction": float(np.mean([r["anchor_pixels"] for r in sel]) / (width * height)),
+                          **{k: float(np.mean([r[k] for r in sel]))
+                             for k in ("abs_rel", "delta1", "xyz_median_m", "xyz_p95_m")}})
+    return rows, {"seeds": list(seeds), "rows": len(rows), "table": table}
+
+
+def print_sparse(summary):
+    print(f"sparse alignment on seeds {summary['seeds']} ({summary['rows']} rows)")
+    print(f"{'predictor':<10}{'align':<10}{'rows':>5}{'anchor%':>9}{'AbsRel':>8}{'d1':>7}{'xyz50':>7}{'xyz95':>7}")
+    for r in summary["table"]:
+        print(f"{r['predictor']:<10}{r['align']:<10}{r['row_step']:>5}{100 * r['anchor_fraction']:9.2f}"
+              f"{r['abs_rel']:8.4f}{r['delta1']:7.3f}{r['xyz_median_m']:7.3f}{r['xyz_p95_m']:7.3f}")
+
+
+# ---------------------------------------------------------------- stereo SGBM
+
+def stereo_frame(seed, width=320, height=240, texture=True):
+    scene = camera.indoor_scene(seed)
+    left, depth = camera.render(scene, width, height, texture=texture)
+    right, _ = camera.render(scene, width, height, baseline=stereo.BASELINE, texture=texture)
+    return left, right, depth
+
+
+def score_stereo(left, right, depth, K, num_disparities, block_size):
+    z = stereo.disparity_to_depth(stereo.sgbm(left, right, num_disparities, block_size), K[0, 0])
+    scored = np.where(np.isfinite(z), depth, np.nan)       # score only where SGBM gave a depth
+    m = metrics.depth_metrics(np.where(np.isfinite(z), z, 1.0), scored, median_scaling=False)
+    x = metrics.xyz_error(z, depth, K)
+    return {"coverage": float(np.isfinite(scored).sum() / np.isfinite(depth).sum()),
+            "abs_rel": m["abs_rel"], "delta1": m["delta1"],
+            "xyz_median_m": x["xyz_median_m"], "xyz_p95_m": x["xyz_p95_m"]}
+
+
+def run_stereo(width=320, height=240):
+    K = camera.intrinsics(width, height)
+    frames = {seed: stereo_frame(seed, width, height) for seed in SWEEP_SEEDS + HELD_OUT_SEEDS}
+    rows = []
+    for nd in STEREO_NUM_DISPARITIES:
+        for bs in STEREO_BLOCK_SIZES:
+            for seed in SWEEP_SEEDS:
+                rows.append({"num_disparities": nd, "block_size": bs, "seed": seed,
+                             **score_stereo(*frames[seed], K, nd, bs)})
+    table = []
+    for nd in STEREO_NUM_DISPARITIES:
+        for bs in STEREO_BLOCK_SIZES:
+            sel = [r for r in rows if r["num_disparities"] == nd and r["block_size"] == bs]
+            table.append({"num_disparities": nd, "block_size": bs,
+                          **{k: float(np.mean([r[k] for r in sel])) for k in STEREO_FIELDS[3:]}})
+    eligible = [r for r in table if r["coverage"] >= STEREO_MIN_COVERAGE] or table
+    best = min(eligible, key=lambda r: (round(r["xyz_p95_m"], 9), r["abs_rel"]))
+    held = [score_stereo(*frames[s], K, best["num_disparities"], best["block_size"]) for s in HELD_OUT_SEEDS]
+    flat = [score_stereo(*stereo_frame(s, width, height, texture=False), K,
+                         best["num_disparities"], best["block_size"]) for s in HELD_OUT_SEEDS]
+    mean = lambda rs: {k: float(np.mean([r[k] for r in rs])) for k in STEREO_FIELDS[3:]}  # noqa: E731
+    max_d = best["num_disparities"]
+    return rows, {"baseline_m": stereo.BASELINE, "focal_px": float(K[0, 0]),
+                  "min_depth_for_best_m": float(K[0, 0] * stereo.BASELINE / max_d),
+                  "tuning_seeds": list(SWEEP_SEEDS), "held_out_seeds": list(HELD_OUT_SEEDS),
+                  "rows": len(rows), "table": table,
+                  "selection": f"lowest xyz_p95_m with coverage >= {STEREO_MIN_COVERAGE} on tuning seeds",
+                  "best_on_tuning_seeds": best, "best_heldout": mean(held),
+                  "flat_colour_heldout": mean(flat)}
+
+
+def print_stereo(summary):
+    print(f"stereo SGBM, baseline {summary['baseline_m']} m, f {summary['focal_px']:.1f} px "
+          f"({summary['rows']} rows)")
+    print(f"{'numD':>5}{'block':>6}{'cover':>7}{'AbsRel':>8}{'d1':>7}{'xyz50':>7}{'xyz95':>7}")
+    for r in summary["table"]:
+        print(f"{r['num_disparities']:5d}{r['block_size']:6d}{r['coverage']:7.3f}{r['abs_rel']:8.4f}"
+              f"{r['delta1']:7.3f}{r['xyz_median_m']:7.3f}{r['xyz_p95_m']:7.3f}")
+    b, h, f = summary["best_on_tuning_seeds"], summary["best_heldout"], summary["flat_colour_heldout"]
+    print(f"best on tuning seeds: numDisparities {b['num_disparities']}, block {b['block_size']}; held-out "
+          f"AbsRel {h['abs_rel']:.4f}, xyz p95 {h['xyz_p95_m']:.3f} m, coverage {h['coverage']:.3f}; "
+          f"flat colours: coverage {f['coverage']:.3f}, xyz p95 {f['xyz_p95_m']:.3f} m")
+
+
+# ---------------------------------------------------------------- real TUM RGB-D frames
+
+def run_tum(predictor=None, model=predict.DEFAULT_HF_MODEL, root=tum.ROOT):
+    """Sparse depth (1/5/10 % of valid pixels) -> dense depth on real Kinect frames.
+
+    Scored only on valid pixels that were NOT given as input (otherwise copying the input scores 0).
+    With predictor='hf' a relative depth model is also aligned to the sparse samples (disparity space).
+    """
+    K = tum.intrinsics()
+    rows = []
+    entries = tum.frames(root)
+    methods = TUM_METHODS + (("hf_sparse_aligned",) if predictor == "hf" else ())
+    for index, entry in enumerate(entries):
+        rgb, depth = tum.load(entry, root)
+        raw = predict.huggingface(rgb, model) if predictor == "hf" else None
+        for fraction in TUM_FRACTIONS:
+            sparse = tum.sample_sparse(depth, fraction, seed=index)
+            target = np.where(np.isfinite(sparse), np.nan, depth)
+            for method in methods:
+                if method == "hf_sparse_aligned":
+                    dense, _, _ = metrics.fit_scale_shift(raw, sparse, "disparity")
+                else:
+                    dense = tum.interpolate(sparse, method)
+                m = metrics.depth_metrics(dense, target, median_scaling=False)
+                x = metrics.xyz_error(dense, target, K)
+                rows.append({"frame": index, "fraction": fraction, "method": method, "pixels": m["pixels"],
+                             "abs_rel": m["abs_rel"], "rmse": m["rmse"], "delta1": m["delta1"],
+                             "xyz_median_m": x["xyz_median_m"], "xyz_p95_m": x["xyz_p95_m"]})
+    table = []
+    for fraction in TUM_FRACTIONS:
+        for method in methods:
+            sel = [r for r in rows if r["fraction"] == fraction and r["method"] == method]
+            table.append({"fraction": fraction, "method": method,
+                          **{k: float(np.mean([r[k] for r in sel])) for k in TUM_FIELDS[4:]}})
+    return rows, {"dataset": "TUM RGB-D freiburg1_xyz (CC BY 4.0), half resolution",
+                  "frames": len(entries), "image": list(depth.shape), "focal_px": float(K[0, 0]),
+                  "rows": len(rows), "table": table}
+
+
+def print_tum(summary):
+    print(f"{summary['dataset']}: {summary['frames']} frames {summary['image']} ({summary['rows']} rows)")
+    print(f"{'frac':>6} {'method':<18}{'AbsRel':>8}{'RMSE':>8}{'d1':>7}{'xyz50':>7}{'xyz95':>7}")
+    for r in summary["table"]:
+        print(f"{r['fraction']:6.2f} {r['method']:<18}{r['abs_rel']:8.4f}{r['rmse']:8.3f}{r['delta1']:7.3f}"
+              f"{r['xyz_median_m']:7.3f}{r['xyz_p95_m']:7.3f}")
+
+
+def write_csv(rows, fields, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({k: (f"{row[k]:.6f}" if isinstance(row[k], float) else row[k]) for k in fields})
+
+
 # ---------------------------------------------------------------- main
 
 def write_json(obj, path):
@@ -271,6 +452,11 @@ def main(argv=None):
     g.add_argument("--out", type=Path)
     s = sub.add_parser("sweep")
     s.add_argument("--out", type=Path, default=HERE / "results" / "sweep.csv")
+    sub.add_parser("sparse")
+    sub.add_parser("stereo")
+    t = sub.add_parser("tum")
+    t.add_argument("--predictor", choices=("none", "hf"), default="none")
+    t.add_argument("--model", default=predict.DEFAULT_HF_MODEL)
     a = sub.add_parser("all")
     a.add_argument("--out", type=Path, default=HERE, help="folder for results.json and results/sweep.csv")
     args = parser.parse_args(argv)
@@ -290,6 +476,20 @@ def main(argv=None):
         rows, summary = run_sweep()
         print_sweep(summary)
         write_sweep_csv(rows, args.out)
+    elif args.command == "sparse":
+        rows, summary = run_sparse()
+        print_sparse(summary)
+        write_csv(rows, SPARSE_FIELDS, HERE / "results" / "sparse_sweep.csv")
+    elif args.command == "stereo":
+        rows, summary = run_stereo()
+        print_stereo(summary)
+        write_csv(rows, STEREO_FIELDS, HERE / "results" / "stereo_sweep.csv")
+    elif args.command == "tum":
+        rows, summary = run_tum(args.predictor if args.predictor != "none" else None, args.model)
+        print_tum(summary)
+        name = "tum_hf.csv" if args.predictor == "hf" else "tum.csv"
+        write_csv(rows, TUM_FIELDS, HERE / "results" / name)
+        write_json(summary, HERE / "results" / name.replace(".csv", ".json"))
     else:
         start = time.time()
         depth = run_depth()
@@ -303,12 +503,21 @@ def main(argv=None):
         print_ground(ground)
         tuned = run_ground(argparse.Namespace(**{**vars(defaults), "threshold": best["threshold"], "eps": best["eps"]}))
         print_ground(tuned)
+        sparse_rows, sparse = run_sparse()
+        print_sparse(sparse)
+        stereo_rows, stereo_summary = run_stereo()
+        print_stereo(stereo_summary)
+        tum_rows, tum_summary = run_tum()
+        print_tum(tum_summary)
         results = {"schema": 1, "lab": "day22-3d-perception",
                    "environment": {"python": platform.python_version(), "numpy": np.__version__},
                    "depth": depth, "ground_default_heldout": ground, "ground_tuned_heldout": tuned,
-                   "sweep": sweep}
+                   "sweep": sweep, "sparse_align": sparse, "stereo": stereo_summary, "tum": tum_summary}
         write_json(results, args.out / "results.json")
         write_sweep_csv(rows, args.out / "results" / "sweep.csv")
+        write_csv(sparse_rows, SPARSE_FIELDS, args.out / "results" / "sparse_sweep.csv")
+        write_csv(stereo_rows, STEREO_FIELDS, args.out / "results" / "stereo_sweep.csv")
+        write_csv(tum_rows, TUM_FIELDS, args.out / "results" / "tum.csv")
         print(f"wrote {args.out / 'results.json'} and {args.out / 'results' / 'sweep.csv'} "
               f"in {time.time() - start:.1f} s")
 

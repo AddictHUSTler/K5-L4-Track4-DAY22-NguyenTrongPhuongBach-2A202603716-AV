@@ -16,7 +16,7 @@ import numpy as np
 
 from .once import sensor_from_vehicle
 
-__all__ = ["make_camera", "project_points", "project_point", "monotonic_radius", "box_corners", "project_box"]
+__all__ = ["default_camera", "make_camera", "project_points", "project_point", "monotonic_radius", "box_corners", "project_box"]
 
 
 def monotonic_radius(dist) -> float:
@@ -51,6 +51,14 @@ def make_camera(calib_cam, axes, near: float = 0.1, extrinsic_delta=None):
     return {"name": calib_cam["name"], "K": np.asarray(calib_cam["K"], float), "dist": np.asarray(calib_cam["dist"], float),
             "width": calib_cam["size"][0], "height": calib_cam["size"][1], "cam_from_vehicle": T,
             "vehicle_from_cam": _inv_rigid(T), "r_max": monotonic_radius(calib_cam["dist"]), "near": near}
+
+
+def default_camera(name: str = "cam01", extrinsic_delta=None):
+    """Camera of the synthetic rig (ONCE axes). ``extrinsic_delta`` is a 4x4 calibration error (see faults.extrinsic_delta)."""
+    from .once import parse_calib, resolve_axes  # noqa: PLC0415
+    from .synthetic import synthetic_calib  # noqa: PLC0415
+    calib = parse_calib(synthetic_calib())
+    return make_camera(calib["cameras"][name], resolve_axes("once"), extrinsic_delta=extrinsic_delta)
 
 
 def project_points(cam, xyz, clip: bool = True):

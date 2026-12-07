@@ -63,3 +63,15 @@ def evaluate_all(pred, gt, kind):
         row.update(scale=scale, shift=shift)
         rows[f"lsq_{space}"] = row
     return rows
+
+
+def xyz_error(pred, gt, K, min_depth=MIN_DEPTH, max_depth=MAX_DEPTH):
+    """3D Euclidean error (metres) between the points back-projected from pred and from gt.
+
+    Both points of pixel (v, u) lie on the same ray r = ((u - cx) / fx, (v - cy) / fy, 1), so
+    |P_pred - P_gt| = |pred - gt| * ||r||. Scored on valid GT pixels (see valid_mask) where pred is
+    finite. Returns {"xyz_median_m", "xyz_p95_m", "pixels"}; raises ValueError for a shape
+    mismatch or when no pixel can be scored.
+    """
+    # TODO 8: write your code here (see README).
+    raise NotImplementedError("TODO 8")

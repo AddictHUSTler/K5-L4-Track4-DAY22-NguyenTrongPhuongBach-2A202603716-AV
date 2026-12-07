@@ -119,6 +119,52 @@ def check_csv(res):
         check("số dòng sweep.csv khớp results.json", len(rows) == res["sweep"]["rows"])
 
 
+def check_extensions(res):
+    """Extrinsic / fusion / latency / reliability sections (added after the first release; schema and sanity only)."""
+    if not res:
+        return
+    from run_all import EXTRINSIC_FIELDS, FUSION_FIELDS, RELIABILITY_FIELDS  # noqa: PLC0415
+    have = [k for k in ("extrinsic", "fusion", "latency", "reliability") if k in res]
+    check("results.json có extrinsic, fusion, latency, reliability", len(have) == 4,
+          "" if len(have) == 4 else f"thiếu {[k for k in ('extrinsic', 'fusion', 'latency', 'reliability') if k not in have]}; chạy: python run_all.py all")
+    ex = res.get("extrinsic", {}).get("rows", [])
+    zero = [r for r in ex if r["dt_m"] == 0 and r["yaw_deg"] == 0]
+    check("extrinsic: dt=0, yaw=0 cho sai số 0 px và IoU 2D = 1", bool(zero) and all(r["px_median"] == 0 and r["mean_iou_2d"] == 1 for r in zero))
+    for st in ("easy", "hard"):
+        e = {(r["dt_m"], r["yaw_deg"]): r for r in ex if r["setting"] == st}
+        ok = (0.1, 2.0) in e and (0.2, 5.0) in e and 0 < e[(0.1, 2.0)]["px_median"] < e[(0.2, 5.0)]["px_median"] \
+            and e[(0.2, 5.0)]["mean_iou_2d"] < e[(0.1, 2.0)]["mean_iou_2d"] < 1
+        check(f"extrinsic ({st}): lỗi càng lớn thì px tăng và IoU 2D giảm", ok)
+    fu = res.get("fusion", {}).get("rows", [])
+    check("fusion: có dòng all và fov cho easy và hard, precision/recall trước và sau trong [0, 1]",
+          len(fu) == 4 and all(0 <= r[k] <= 1 for r in fu for k in ("before_precision", "before_recall", "after_precision", "after_recall")))
+    check("fusion: lọc bằng camera không làm precision (fov) giảm", all(r["after_precision"] >= r["before_precision"] for r in fu if r["scope"] == "fov"))
+    lat = res.get("latency", {}).get("rows", [])
+    check("latency: mean/p50/p95 dương và p50 <= p95 cho grid và dbscan",
+          len(lat) == 4 and all(0 < r["ms_p50"] <= r["ms_p95"] and r["ms_mean"] > 0 for r in lat))
+    rel = res.get("reliability", {})
+    if rel.get("status") == "not_implemented":
+        print("[INFO] reliability: Bonus C chưa làm — bỏ qua kiểm tra chi tiết")
+    else:
+        rr = rel.get("rows", [])
+        check("reliability: có ngưỡng, độ nhạy theo từng lỗi trên seed 3-4, và tỉ lệ báo động giả trên dữ liệu sạch",
+              rel.get("status") == "ok" and len(rr) >= 8 and "false_alarm_clean_easy_held" in rel
+              and rel.get("tuned_on_seeds") == [0, 1, 2] and rel.get("reported_on_seeds") == [3, 4]
+              and all(0 <= r["held_flagged"] <= 1 for r in rr))
+    for key, name, fields in (("extrinsic", "extrinsic.csv", EXTRINSIC_FIELDS), ("fusion", "fusion.csv", FUSION_FIELDS),
+                              ("reliability", "reliability.csv", RELIABILITY_FIELDS)):
+        if key == "reliability" and rel.get("status") == "not_implemented":
+            continue
+        path = os.path.join(ROOT, "results", name)
+        if not os.path.exists(path):
+            check(f"results/{name} tồn tại", False)
+            continue
+        with open(path, newline="", encoding="utf-8") as f:
+            rd = csv.DictReader(f)
+            n = len(list(rd))
+            check(f"results/{name}: đúng cột, khớp số dòng của results.json", (rd.fieldnames or []) == fields and n == len(res[key]["rows"]))
+
+
 def check_report(res):
     if not os.path.exists(REPORT):
         print("[INFO] chưa có report.md — bỏ qua phần kiểm tra báo cáo")
@@ -151,6 +197,15 @@ def rerun(res):
     boxes = R.run_box_compare(verbose=False)
     m = close(boxes, res["boxes"], "boxes")
     check("rerun: so sánh L-shape / AABB cho cùng kết quả", m is None, m or "")
+    if all(k in res for k in ("extrinsic", "fusion")):  # deterministic parts only; latency is wall-clock and is not compared
+        cache = R.build_cache(verbose=False)
+        m = close(R.run_extrinsic(cache, verbose=False)["rows"], res["extrinsic"]["rows"], "extrinsic")
+        check("rerun: extrinsic cho cùng kết quả (tất định)", m is None, m or "")
+        m = close(R.run_fusion(cache, verbose=False)["rows"], res["fusion"]["rows"], "fusion")
+        check("rerun: fusion cho cùng kết quả (tất định)", m is None, m or "")
+        if res.get("reliability", {}).get("status") == "ok":
+            m = close({k: v for k, v in R.run_reliability(cache, verbose=False).items()}, res["reliability"], "reliability")
+            check("rerun: reliability (ngưỡng + độ nhạy) cho cùng kết quả", m is None, m or "")
 
 
 def main(argv=None):
@@ -162,6 +217,7 @@ def main(argv=None):
         run_tests()
     res = check_results()
     check_csv(res)
+    check_extensions(res)
     check_report(res)
     if a.rerun and res and "pipeline" in res and "boxes" in res:
         try:

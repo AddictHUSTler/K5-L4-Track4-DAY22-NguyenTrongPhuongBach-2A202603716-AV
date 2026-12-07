@@ -1,4 +1,4 @@
-"""Kiểm tra TODO 1-7 và phần code có sẵn.
+"""Kiểm tra TODO 1-9 và phần code có sẵn.
 Chạy: python tests/test_todos.py   (hoặc python -m pytest -q)"""
 import math
 import os
@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from perc3d import camera, data, lidar, metrics  # noqa: E402
+from perc3d import camera, data, lidar, metrics, stereo, tum  # noqa: E402
 
 K = camera.intrinsics(8, 6, 60.0)
 
@@ -210,6 +210,70 @@ def test_todo7_evaluate_boxes():
     assert (empty["tp"], empty["fn"], empty["precision"], empty["recall"]) == (0, 2, 0.0, 0.0)
     none = lidar.evaluate_boxes(pred, [], 0.5)
     assert none["fp"] == 3 and none["recall"] == 0.0
+
+
+
+def test_provided_stereo_render_and_texture():
+    scene = camera.indoor_scene(0)
+    left, depth = camera.render(scene, 80, 60)
+    right, depth_r = camera.render(scene, 80, 60, baseline=0.12)
+    assert not np.array_equal(left, right), "camera phải dịch sang phải theo baseline"
+    textured, depth_t = camera.render(scene, 80, 60, texture=True)
+    assert np.array_equal(depth, depth_t, equal_nan=True), "texture không được đổi depth"
+    assert not np.array_equal(left, textured)
+
+
+def test_provided_tum_sample():
+    entries = tum.frames()
+    assert len(entries) >= 4, "thiếu robot/tum_sample"
+    rgb, depth = tum.load(entries[0])
+    assert rgb.shape[:2] == depth.shape == (240, 320)
+    finite = depth[np.isfinite(depth)]
+    assert 0.5 < np.isfinite(depth).mean() and 0.3 < finite.min() and finite.max() < 10
+    sparse = tum.sample_sparse(depth, 0.05, seed=0)
+    assert abs(np.isfinite(sparse).sum() / np.isfinite(depth).sum() - 0.05) < 0.005
+    assert np.isfinite(tum.interpolate(sparse, "nearest")).all()
+
+
+def test_todo8_xyz_error():
+    k = camera.intrinsics(9, 9, 60.0)            # odd size: pixel (4, 4) is the principal point
+    gt = np.full((9, 9), 2.0)
+    gt[0, 0] = np.nan
+    pred = gt.copy()
+    pred[4, 4] = 2.2                               # 10 % depth error on the optical axis -> 0.2 m
+    r = metrics.xyz_error(pred, gt, k)
+    assert r["pixels"] == 80
+    assert np.isclose(r["xyz_median_m"], 0.0) and r["xyz_p95_m"] < 0.2 + 1e-9
+    off = gt.copy()
+    off[8, 8] = 3.0                                # off-axis 1 m depth error: 3D error = 1 m x ray length
+    ray = math.sqrt(((8 - 4) / k[0, 0]) ** 2 + ((8 - 4) / k[1, 1]) ** 2 + 1)
+    r_off = metrics.xyz_error(off, gt, k)
+    assert np.isclose(r_off["xyz_p95_m"], np.percentile(np.r_[np.zeros(79), ray], 95)), \
+        "sai số phải nhân với độ dài tia ‖((u-cx)/fx, (v-cy)/fy, 1)‖"
+    pred_nan = pred.copy()
+    pred_nan[1, 1] = np.nan                        # missing prediction is skipped, not counted as 0
+    assert metrics.xyz_error(pred_nan, gt, k)["pixels"] == 79
+    for bad in ((pred[:3], gt), (np.full((9, 9), np.nan), gt)):
+        try:
+            metrics.xyz_error(*bad, k)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("phải báo ValueError khi sai kích thước hoặc không còn pixel hợp lệ")
+
+
+def test_todo9_disparity_to_depth():
+    d = np.array([[10.0, 20.0], [0.0, np.nan]])
+    z = stereo.disparity_to_depth(d, 200.0, 0.1)
+    assert np.allclose(z[0], [2.0, 1.0]) and np.isnan(z[1]).all()
+    assert np.isnan(stereo.disparity_to_depth(np.array([-1.0]), 200.0, 0.1)).all()
+    scene = camera.indoor_scene(0)
+    left, depth = camera.render(scene, 160, 120, texture=True)
+    right, _ = camera.render(scene, 160, 120, baseline=stereo.BASELINE, texture=True)
+    k = camera.intrinsics(160, 120)
+    z = stereo.disparity_to_depth(stereo.sgbm(left, right, 32, 5), k[0, 0])
+    ok = np.isfinite(z) & np.isfinite(depth)
+    assert ok.mean() > 0.5 and np.median(np.abs(z[ok] - depth[ok]) / depth[ok]) < 0.1
 
 
 if __name__ == "__main__":

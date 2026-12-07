@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Nhánh" src="https://img.shields.io/badge/nh%C3%A1nh-AV-2e548a?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-1a3355?style=flat-square">
-  <img alt="TODO" src="https://img.shields.io/badge/TODO-7-c83538?style=flat-square">
+  <img alt="TODO" src="https://img.shields.io/badge/TODO-8-c83538?style=flat-square">
   <img alt="Phần cứng" src="https://img.shields.io/badge/CPU-offline-2f8f5b?style=flat-square">
   <img alt="Nguồn" src="https://img.shields.io/badge/code-AI20K--AV--SIM%20%C2%B7%20MIT-667085?style=flat-square">
 </p>
@@ -22,7 +22,7 @@ Bạn sẽ tự viết các bước chính của một pipeline nhận thức Li
 điểm LiDAR → cắt vùng 50 m → RANSAC mặt đường → lọc độ cao → gom cụm (grid / DBSCAN) → hộp L-shape → lọc kích thước → so với nhãn
 ```
 
-Dữ liệu mặc định là chuỗi ONCE tổng hợp sinh bằng mã, có nhãn, **không cần tải gì và không cần mạng**. Toàn bộ `python run_all.py all` chạy khoảng 50 giây trên CPU laptop.
+Dữ liệu mặc định là chuỗi ONCE tổng hợp sinh bằng mã, có nhãn, **không cần tải gì và không cần mạng**. Toàn bộ `python run_all.py all` chạy khoảng 1 phút trên CPU laptop.
 
 Mở [hướng dẫn trực quan](guide/index.html) trong trình duyệt để xem hình minh hoạ, kể cả khi offline.
 
@@ -38,7 +38,7 @@ Mở [hướng dẫn trực quan](guide/index.html) trong trình duyệt để x
 flowchart LR
     S["0:00 Cài đặt<br/>13 test có sẵn PASS"] --> G["0:10 Trục + mặt đường<br/>TODO 1–2"]
     G --> B["0:50 Cụm, hộp, IoU<br/>TODO 3–6"]
-    B --> A["1:40 TODO 7<br/>run_all all + select"]
+    B --> A["1:40 TODO 7–8<br/>run_all all + select"]
     A --> R["2:20 Báo cáo<br/>verify.py --rerun"]
 ```
 
@@ -104,6 +104,7 @@ Trong mã, `axes["yaw"]` là góc quay đó: π/2 cho ONCE, 0 cho KITTI (đã �
 | 5 | `lidarlab/perception.py` · `_clip`, `iou_bev` | Cắt đa giác Sutherland-Hodgman, IoU của hai hộp xoay trên BEV | `test_todo5_*` |
 | 6 | `lidarlab/perception.py` · `evaluate_detections` | Ghép cặp Hungarian theo khoảng cách tâm (ngưỡng `max_dist`), tính precision, recall, mean IoU | `test_todo6_*` |
 | 7 | `lidarlab/project.py` · `project_points` | Chiếu điểm LiDAR (trục xe) vào ảnh: `inv(cam_to_velo)`, méo radial-tangential OpenCV, mặt nạ bán kính đơn điệu, ma trận K | `test_todo7_*` |
+| 8 | `lidarlab/fusion.py` · `iou_2d` | IoU của hai hộp ảnh 2D `(x1, y1, x2, y2)`: giao, hợp, trả 0 khi không giao hoặc hộp suy biến | `test_todo8_iou_2d_known_answers` |
 
 Phần đã có sẵn và không cần sửa: `cluster_grid` (gom cụm theo ô lưới bằng union-find), `ransac_ground_js` (bản RANSAC giống hệt viewer trình duyệt), `hungarian`, bộ sinh dữ liệu tổng hợp, các hàm lỗi cảm biến.
 
@@ -155,13 +156,13 @@ Cách đọc phân loại lỗi:
 
 ## Bước 3 · Quét tham số và chọn cấu hình (40 phút)
 
-1. TODO 7 (`project_points`), rồi chạy cả hai bộ test:
+1. TODO 7 (`project_points`) và TODO 8 (`iou_2d` trong `lidarlab/fusion.py`), rồi chạy cả hai bộ test:
 
    ```bash
    python -m pytest -q
    ```
 
-2. Chạy toàn bộ thí nghiệm mặc định (khoảng 50 giây):
+2. Chạy toàn bộ thí nghiệm mặc định (khoảng 1 phút):
 
    ```bash
    python run_all.py all
@@ -212,10 +213,14 @@ Sao chép [`report_template.md`](report_template.md) thành `report.md` ở thư
 4. **L-shape hay hộp thẳng trục (AABB)?** So mean IoU ở easy và hard. Khi nào L-shape không giúp?
 5. **Cái gì hỏng khi có lỗi cảm biến** (hoặc trên dữ liệu thật nếu làm bonus)? Lỗi nào làm recall giảm mạnh nhất?
 6. **Đề xuất cấu hình** chọn theo quy tắc seed 0–2, kèm số đo held-out trên seed 3–4, và **một rủi ro còn lại** khi đưa pipeline này lên xe thật.
+7. **Lệch ngoại tham số camera làm hỏng gì?** Tính tay yaw 2° ở 30 m ≈ 30·tan 2° ≈ 1,05 m, rồi so với lệch pixel và IoU 2D trong `results/extrinsic.csv`. Vì sao quay 2–5° hại hơn tịnh tiến 0,1–0,2 m?
+8. **Hợp nhất camera và LiDAR đổi precision và recall bao nhiêu?** Dùng `results/fusion.csv`, phạm vi trong tầm nhìn camera. Camera ở đây lạc quan thế nào?
+
+Bonus C có thêm **Q5b**: cờ tin cậy bắt được lỗi nào, báo động giả bao nhiêu trên dữ liệu sạch?
 
 ## Bonus (+10)
 
-Chọn một trong hai:
+Chọn một trong bốn (tối đa +10):
 
 - **Dữ liệu thật:** chạy trên một chuỗi ONCE-style thật (VinFast nếu bạn được cấp theo NDA, hoặc ONCE công khai) và so với dữ liệu tổng hợp. Dữ liệu được đọc từ đường dẫn bạn đưa vào, không chép vào repo:
 
@@ -233,6 +238,18 @@ Chọn một trong hai:
   Kết quả tổng hợp ghi vào `runs/real_summary.json` (đã bị `.gitignore`). Trong báo cáo **chỉ ghi số tổng hợp** (P, R, mean IoU, FN theo giai đoạn, thời gian). Không commit file dữ liệu, điểm, nhãn, ảnh hay biểu đồ bạn tự vẽ từ khung hình VinFast.
 
 - **Tiêu chí L-shape khác:** cài thêm tiêu chí `"variance"` hoặc `"area"` cho `fit_lshape` và so mean IoU với `"closeness"` trên cùng các cụm.
+- **Bonus C · cờ tin cậy:** cài `reliability_flag` trong `lidarlab/reliability.py` (NORMAL / DEGRADED / UNRELIABLE từ giữ điểm, tỉ lệ inlier mặt đường, tỉ lệ khớp camera). Sau đó `python run_all.py reliability` chọn ngưỡng trên seed 0–2 và báo tỉ lệ cờ trên seed 3–4. Đây là bộ giám sát heuristic, không phải chứng nhận an toàn.
+- **Bonus D · lưới chiếm dụng:** dùng `lidarlab/occupancy.py` (`occupancy_grid`, ô UNKNOWN / FREE / OCCUPIED) dựng lưới từ khung LiDAR và so ô bị chiếm với hộp nhãn.
+
+## Mở rộng: ngoại tham số, hợp nhất camera và độ trễ
+
+Ba thí nghiệm nhỏ, mỗi cái chạy riêng được (`python run_all.py extrinsic | fusion | latency`), tất cả nằm trong `all`.
+
+- **Lệch ngoại tham số** (`results/extrinsic.csv`): thêm vào camera một phép quay quanh trục y (yaw) và một tịnh tiến, lưới `dt` {0; 0,1; 0,2} m × yaw {0; 2; 5}°. Đo lệch pixel trung vị, IoU 2D giữa hộp chiếu đúng và hộp chiếu lệch. Mẫu easy: (0,1 m, 2°) lệch khoảng 40 px, IoU 0,44; (0,2 m, 5°) lệch khoảng 97 px, IoU 0,17. Lệch pixel gần như không đổi theo khoảng cách khi yaw là lỗi chính, nhưng lệch trên mặt đất tăng theo khoảng cách (yaw 2° ở 30 m ≈ 30·tan 2° ≈ 1,05 m).
+- **Hợp nhất muộn camera và LiDAR** (`lidarlab/fusion.py`, `results/fusion.csv`): hộp camera (2D) khớp tham lam một-một với hộp LiDAR chiếu lên ảnh bằng `iou_2d` ≥ 0,3. Hộp LiDAR trong tầm nhìn camera mà không có camera xác nhận bị bỏ; hộp ngoài tầm nhìn được giữ nguyên. Mẫu easy, chỉ trong tầm nhìn camera: precision 0,087 → 0,923, recall 0,846 → 0,780. **Camera ở đây lạc quan:** hộp camera sinh từ nhãn thật cộng nhiễu pixel và tỉ lệ bỏ sót, không có phát hiện sai, nên precision tăng mạnh hơn camera thật.
+- **Độ trễ** (`results.json["latency"]`): p50 và p95 (ms/khung) cho grid và DBSCAN, easy và hard, trên máy của bạn. Mẫu: grid khoảng 16–21 ms, DBSCAN khoảng 40–52 ms (p50), p95 cao hơn vài ms. Chỉ so sánh trên cùng một máy.
+
+Căn cứ và lưu ý: hợp nhất muộn theo IoU 2D là ý tưởng của VaLID (arXiv 2409.15529, kiểm chứng phát hiện LiDAR bằng camera để giảm dương tính giả) và LCF3D (arXiv 2601.09812, hợp nhất muộn LiDAR–RGB, kèm khớp vùng nón/frustum). Lưu ý an ninh: bộ phát hiện kết hợp camera và LiDAR vẫn có thể bị tấn công khi kẻ tấn công vượt qua kiểm tra frustum (USENIX Security 2022, "frustum attack"); hợp nhất không phải bảo đảm an toàn. Lab chưa đối chiếu chi tiết các bài này với mã; hãy đọc nguồn gốc trước khi trích số.
 
 ## Ghi chú: số vòng RANSAC
 
@@ -288,14 +305,17 @@ Hai kịch bản dưới đây có trong AI20K-AV-SIM, không thuộc phần ch�
 lidarlab/once.py        TODO 1: đổi trục ONCE → hệ xe
 lidarlab/ground.py      TODO 2: RANSAC mặt đường
 lidarlab/perception.py  TODO 3–6: DBSCAN, hộp L-shape, IoU hộp xoay, chấm điểm Hungarian
-lidarlab/project.py     TODO 7: chiếu điểm LiDAR lên ảnh camera
-lidarlab/faults.py      lỗi cảm biến: nhiễu, rơi điểm, mất cung
+lidarlab/project.py     TODO 7: chiếu điểm LiDAR lên ảnh camera (có default_camera)
+lidarlab/fusion.py      TODO 8: iou_2d; hộp camera mô phỏng và hợp nhất muộn
+lidarlab/reliability.py bonus C: cờ tin cậy NORMAL / DEGRADED / UNRELIABLE
+lidarlab/occupancy.py   bonus D: lưới chiếm dụng BEV
+lidarlab/faults.py      lỗi cảm biến: nhiễu, rơi điểm, mất cung, lệch ngoại tham số camera
 lidarlab/data.py        chuỗi ONCE tổng hợp; đọc chuỗi thật từ đường dẫn ngoài repo
-run_all.py              pipeline · all · select · faults · viewer
+run_all.py              pipeline · all · select · faults · extrinsic · fusion · latency · reliability · viewer
 viewer/realdata.html    xem chuỗi LiDAR trên trình duyệt, đọc file ngay trên máy
-tests/                  test_reference.py (13 test có sẵn) · test_todos.py
+tests/                  test_reference.py (13 test có sẵn) · test_todos.py · test_extensions.py (5 test cho phần mở rộng)
 verify.py               kiểm bài trước khi nộp
-report_template.md      mẫu báo cáo 6 câu
+report_template.md      mẫu báo cáo (Q1–Q8)
 ```
 
 ## Nguồn
