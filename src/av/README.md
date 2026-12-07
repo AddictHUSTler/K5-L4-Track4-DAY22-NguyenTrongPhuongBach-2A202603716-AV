@@ -49,7 +49,7 @@ flowchart LR
 
 Mã lab được lấy từ AI20K-AV-SIM (tác giả: anh Mậu Dũng), MIT licence. Chi tiết các file lấy về nằm trong [NOTICE](NOTICE).
 
-> Đây là tài liệu hỗ trợ học tập của Track 4: các con số và ngưỡng là khuyến nghị cho buổi lab, không phải yêu cầu đánh giá chính thức của chương trình.
+> Số đo mẫu trong hướng dẫn dùng để tự kiểm. Xem [rubric AV](../../RUBRIC.md#av) để biết cách tính điểm và các trường hợp áp trần điểm.
 
 ## Bước 0 · Cài đặt (10 phút)
 
@@ -160,7 +160,7 @@ Cách đọc phân loại lỗi:
    python -m pytest -q
    ```
 
-2. Chạy toàn bộ thí nghiệm mặc định. Chờ lệnh chạy xong trước khi chuyển sang bước chọn cấu hình.
+2. Chạy các thí nghiệm bắt buộc. Chờ lệnh chạy xong trước khi chuyển sang bước chọn cấu hình.
 
    ```bash
    python run_all.py all
@@ -218,7 +218,7 @@ Chép [mẫu AV](../../report/individual/av_template.md) vào `report/individual
 
 Bonus C có thêm **Q5b** về lỗi mà cờ tin cậy phát hiện được và tỉ lệ báo động giả trên dữ liệu sạch.
 
-Chạy `python verify.py` để kiểm nhanh test và các tệp. Trước khi nộp, chạy `python verify.py --rerun` để đo lại các bước tất định, gồm đủ 180 dòng sweep. Lượt này có thể mất vài phút trên CPU. Xem [hướng dẫn nộp](../../SUBMISSION.md#av).
+Chạy `python verify.py` để kiểm nhanh test và các tệp. Trước khi nộp, chạy `python verify.py --rerun` để đối chiếu các kết quả tất định, gồm đủ 180 dòng sweep và số đo lỗi cảm biến cho Q5. Lượt này có thể mất vài phút trên CPU. Xem [hướng dẫn nộp](../../SUBMISSION.md#av).
 
 ## Bonus (+10)
 
@@ -235,7 +235,7 @@ Chọn một trong bốn (tối đa +10):
   Kết quả tổng hợp nằm ở `runs/real_summary.json`. Khi dùng VinFast, chỉ đưa số tổng hợp vào báo cáo. Giữ dữ liệu và mọi ảnh hoặc biểu đồ từ khung VinFast ngoài repo.
 
 - **Tiêu chí L-shape khác:** cài thêm tiêu chí `"variance"` hoặc `"area"` cho `fit_lshape` và so mean IoU với `"closeness"` trên cùng các cụm.
-- **Bonus C · cờ tin cậy:** cài `reliability_flag` trong `lidarlab/reliability.py` (NORMAL / DEGRADED / UNRELIABLE từ giữ điểm, tỉ lệ inlier mặt đường, tỉ lệ khớp camera). Sau đó `python run_all.py reliability` chọn ngưỡng trên seed 0–2 và báo tỉ lệ cờ trên seed 3–4. Đây là bộ giám sát heuristic, không phải chứng nhận an toàn.
+- **Bonus C · cờ tin cậy:** cài `reliability_flag` trong `lidarlab/reliability.py` (NORMAL / DEGRADED / UNRELIABLE từ giữ điểm, tỉ lệ inlier mặt đường, tỉ lệ khớp camera). Chạy riêng `python run_all.py reliability` sau `python run_all.py all`. Lệnh này chọn ngưỡng trên seed 0–2, báo tỉ lệ cờ trên seed 3–4 và ghi `results/reliability.csv` cùng mục `reliability` trong `results.json`. Nếu sửa mã ảnh hưởng đến Bonus C, chạy lại lệnh này trước khi nộp. Đây là bộ giám sát heuristic, không phải chứng nhận an toàn.
 - **Bonus D · lưới chiếm dụng:** dùng `lidarlab/occupancy.py` (`occupancy_grid`, ô UNKNOWN / FREE / OCCUPIED) dựng lưới từ khung LiDAR và so ô bị chiếm với hộp nhãn.
 
 ## Ngoại tham số, hợp nhất camera và độ trễ

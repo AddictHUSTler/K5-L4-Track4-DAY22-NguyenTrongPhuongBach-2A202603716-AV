@@ -36,7 +36,7 @@
 
 Gợi ý chọn: thích camera, depth, robot trong nhà → **Robot**. Thích LiDAR xe, box xoay, đánh giá detection → **AV**. Không nhánh nào dễ hơn hẳn. Rubric mỗi nhánh đều 100 điểm: 30 code TODO · 15 file kết quả · 15 quét và chọn thiết lập · 40 báo cáo, cộng bonus +10.
 
-> Đây là tài liệu hỗ trợ học tập của Track 4: các con số và ngưỡng là khuyến nghị cho buổi lab, không phải yêu cầu đánh giá chính thức của chương trình.
+> Số đo mẫu trong hướng dẫn dùng để tự kiểm. Xem [rubric](RUBRIC.md) để biết cách tính điểm và các trường hợp áp trần điểm.
 
 ## Bước 0 · Fork và clone
 

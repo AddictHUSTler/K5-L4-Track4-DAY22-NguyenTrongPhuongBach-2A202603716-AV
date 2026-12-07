@@ -316,6 +316,9 @@ def rerun(res, *, bonus_c=False):
     boxes = R.run_box_compare(verbose=False)
     m = close(boxes, res["boxes"], "boxes")
     check("rerun: so sánh L-shape / AABB cho cùng kết quả", m is None, m or "")
+    faults = R.run_faults(verbose=False)
+    m = close(faults, res["faults"], "faults")
+    check("rerun: Q5, số đo lỗi cảm biến khớp", m is None, m or "")
     if all(k in res for k in ("extrinsic", "fusion")):  # deterministic parts only; latency is wall-clock and is not compared
         cache = R.build_cache(verbose=False)
         m = close(R.run_extrinsic(cache, verbose=False, write_results=False)["rows"], res["extrinsic"]["rows"], "extrinsic")

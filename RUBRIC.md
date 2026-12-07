@@ -27,7 +27,7 @@ Chấm nhánh học viên đã chọn. Điểm tối đa gồm 100 điểm bắt
 | Điểm | Tiêu chí và bằng chứng |
 |---|---|
 | 30 | Các TODO 1–8 trong mã nộp. Chạy `python -m pytest -q tests/test_todos.py` trong `src/av/`. Mỗi TODO khoảng 3–4 điểm theo số test của nó. TODO 8 là `iou_2d` (IoU hộp ảnh 2D) cho bước hợp nhất camera và LiDAR. |
-| 15 | `results.json`, `results/sweep.csv`, `results/extrinsic.csv` và `results/fusion.csv` do mã nộp sinh ra bằng `python run_all.py all`. Dùng `python verify.py --rerun` để đối chiếu kết quả tất định, gồm 180 dòng sweep. |
+| 15 | `results.json`, `results/sweep.csv`, `results/extrinsic.csv` và `results/fusion.csv` do mã nộp sinh ra bằng `python run_all.py all`. Dùng `python verify.py --rerun` để đối chiếu kết quả tất định, gồm 180 dòng sweep và `results.json["faults"]` cho Q5. |
 | 15 | Sweep đầy đủ trên dữ liệu tổng hợp: ngưỡng mặt đường × khoảng cách gom cụm, grid và DBSCAN, seed 0–4, easy và hard. Báo cáo nêu cấu hình chọn trên seed 0–2 và số đo của nó trên seed 3–4 (và trên dữ liệu thật nếu có). |
 | 40 | `report/individual/MSSV_HoTen.md` trả lời Q1–Q8, mỗi câu 5 điểm. Lấy số đo thực nghiệm từ `results.json` và `results/*.csv`. **Q7** ghi thêm phép tính tay cho yaw 2° ở 30 m và đối chiếu với `results/extrinsic.csv`. **Q8** nêu precision và recall trước/sau hợp nhất trong tầm nhìn camera từ `results/fusion.csv` và độ trễ p50/p95 từ `results.json`. Q5b thuộc Bonus C. |
 | **100** | **Tổng phần bắt buộc** |

@@ -30,7 +30,7 @@ git add -- src/robot/perc3d/ src/robot/results.json src/robot/results/sweep.csv 
 
 ## AV
 
-Nộp mã TODO 1–8 trong `src/av/lidarlab/`, `src/av/results.json`, ba tệp CSV kết quả và báo cáo Q1–Q8. Nếu làm Bonus C, trả lời thêm Q5b và chạy `git add -- src/av/results/reliability.csv`. Checker báo mục Bonus C riêng để Coach chấm phần bonus.
+Nộp mã TODO 1–8 trong `src/av/lidarlab/`, `src/av/results.json`, ba tệp CSV kết quả và báo cáo Q1–Q8. Nếu làm Bonus C, từ thư mục gốc chạy `python src/av/run_all.py reliability` sau khi sinh kết quả bắt buộc. Trả lời thêm Q5b và chạy `git add -- src/av/results/reliability.csv`. Checker báo mục Bonus C riêng để Coach chấm phần bonus.
 
 Từ thư mục gốc, dùng môi trường Python của [nhánh AV](src/av/README.md). Nếu chưa có kết quả cuối, chạy `python src/av/run_all.py all` để lấy số đo. Điền báo cáo rồi kiểm tra và thêm tệp. Lượt `--rerun` đo lại đủ 180 dòng sweep và có thể mất vài phút trên CPU.
 

@@ -68,13 +68,13 @@ Chạy các lệnh trong `src/av/` bằng môi trường của nhánh. Xem [hư�
 ### 1:40–2:20 · Chiếu camera, sweep, chọn cấu hình
 
 - Xong TODO 7 và TODO 8 (`iou_2d` trong `lidarlab/fusion.py`). `python -m pytest -q` chạy không có test lỗi. Test Bonus C có thể báo `skipped` nếu chưa làm bonus.
-- `python run_all.py all` tạo `results.json`, `results/sweep.csv`, `results/extrinsic.csv` và `results/fusion.csv`. Lệnh có thể mất vài phút. Chỉ Bonus C cần thêm `results/reliability.csv`.
+- `python run_all.py all` tạo `results.json`, `results/sweep.csv`, `results/extrinsic.csv` và `results/fusion.csv`. Lệnh có thể mất vài phút. Nếu làm Bonus C, chạy thêm `python run_all.py reliability` để tạo `results/reliability.csv`.
 - `python run_all.py select`: ghi lại cấu hình chọn trên seed 0–2 và số đo trên seed 3–4 cho easy và hard.
 - Tuỳ chọn: `python run_all.py viewer` và mở `viewer/realdata.html`.
 
 ### 2:20–3:00 · Báo cáo và kiểm tra
 
 - Chép mẫu AV thành báo cáo cá nhân theo [hướng dẫn nộp](SUBMISSION.md#báo-cáo-cá-nhân) và trả lời Q1–Q8 bằng số đo. Giữ Q5b nếu làm Bonus C.
-- `python verify.py --rerun`: tất cả mục PASS, gồm đối chiếu 180 dòng sweep. Dành vài phút cho lượt chạy này.
+- `python verify.py --rerun`: tất cả mục PASS, gồm đối chiếu 180 dòng sweep và số đo lỗi cảm biến cho Q5. Dành vài phút cho lượt chạy này.
 - Kiểm tra danh sách file theo [SUBMISSION.md](SUBMISSION.md), rồi nộp URL fork public qua LMS, mục Day 22.
 - Nếu làm bonus, chọn một trong [bốn lựa chọn](src/av/README.md#bonus-10).
