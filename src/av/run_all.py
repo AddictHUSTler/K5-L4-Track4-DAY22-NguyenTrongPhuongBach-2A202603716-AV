@@ -20,6 +20,7 @@ import csv
 import json
 import math
 import os
+from pathlib import Path
 import platform
 import sys
 import time
@@ -543,6 +544,8 @@ def run_reliability(cache, verbose=True, *, write_results=True):
     try:
         reliability_flag({"point_retention": 1.0, "ground_inlier_ratio": 1.0, "fusion_match_rate": 1.0})
     except NotImplementedError:
+        if write_results:
+            Path(RELIABILITY_CSV).unlink(missing_ok=True)
         if verbose:
             print("[reliability] bonus C not implemented -> section marked not_implemented")
         return {"status": "not_implemented"}

@@ -39,11 +39,13 @@ Nhận xét: <điền>
 
 Khi nào L-shape không giúp: <điền>
 
-## 5. Lỗi cảm biến (và dữ liệu thật nếu làm bonus)
+## 5. Lỗi cảm biến
 
-Recall theo loại lỗi (`results.json["faults"]`): <điền>
+Recall theo loại lỗi trên dữ liệu tổng hợp (`results.json["faults"]`): <điền>
 
 Lỗi nào làm recall giảm mạnh nhất, vì sao: <điền>
+
+Nếu làm bonus với dữ liệu thật, thêm phần so sánh ở đây.
 
 Q5b (chỉ trả lời nếu làm Bonus C). Ghi ngưỡng chọn trên seed 0–2, tỉ lệ gắn cờ theo từng lỗi trên seed 3–4 và tỉ lệ báo động giả trên dữ liệu sạch. Lấy số từ `results.json["reliability"]`.
 

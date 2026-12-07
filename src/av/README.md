@@ -211,7 +211,7 @@ Chép [mẫu AV](../../report/individual/av_template.md) vào `report/individual
 2. **Ngưỡng mặt đường và khoảng cách gom cụm ảnh hưởng thế nào?** Dùng sweep. Tham số nào thay đổi kết quả nhiều hơn? Khoảng cách gom cụm nhỏ và lớn gây ra loại lỗi nào?
 3. **Grid hay DBSCAN?** So tốc độ (ms/frame) và chất lượng (P, R, mean IoU) ở cấu hình gần nhau.
 4. **L-shape hay hộp thẳng trục (AABB)?** So mean IoU ở easy và hard. Khi nào L-shape không giúp?
-5. **Cái gì hỏng khi có lỗi cảm biến** (hoặc trên dữ liệu thật nếu làm bonus)? Lỗi nào làm recall giảm mạnh nhất?
+5. **Lỗi cảm biến:** dùng `results.json["faults"]` trên dữ liệu tổng hợp để xác định lỗi làm recall giảm mạnh nhất. Nếu làm bonus với dữ liệu thật, bổ sung phần so sánh.
 6. **Đề xuất cấu hình** chọn theo quy tắc seed 0–2, kèm số đo held-out trên seed 3–4, và **một rủi ro còn lại** khi đưa pipeline này lên xe thật.
 7. **Lệch ngoại tham số camera làm hỏng gì?** Tính tay yaw 2° ở 30 m ≈ 30·tan 2° ≈ 1,05 m, rồi so với lệch pixel và IoU 2D trong `results/extrinsic.csv`. Vì sao quay 2–5° hại hơn tịnh tiến 0,1–0,2 m?
 8. **Hợp nhất camera và LiDAR đổi precision và recall bao nhiêu?** Dùng `results/fusion.csv` cho phạm vi trong tầm nhìn camera và giải thích giả định của camera mô phỏng. Báo độ trễ p50/p95 của grid và DBSCAN từ `results.json`.
