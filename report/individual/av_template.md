@@ -1,6 +1,8 @@
 # Báo cáo Day 22 · Nhánh AV · <điền họ tên> · <điền MSSV>
 
-Môi trường: Python <điền>, numpy <điền>, máy <điền CPU>. Lệnh đã chạy: `python run_all.py all`, `python run_all.py select`, <điền lệnh khác nếu có>.
+Môi trường: Python <điền>, numpy <điền>, máy <điền CPU>. Lệnh đã chạy: `python run_all.py all`, `python run_all.py select`. Nếu chạy lệnh khác, ghi thêm ở đây.
+
+Giữ tám tiêu đề đánh số từ 1 đến 8 khi điền mẫu báo cáo.
 
 ## 1. Giai đoạn gây nhiều lỗi nhất
 
@@ -37,11 +39,13 @@ Nhận xét: <điền>
 
 Khi nào L-shape không giúp: <điền>
 
-## 5. Lỗi cảm biến (và dữ liệu thật nếu làm bonus)
+## 5. Lỗi cảm biến
 
-Recall theo loại lỗi (`results.json["faults"]`): <điền>
+Recall theo loại lỗi trên dữ liệu tổng hợp (`results.json["faults"]`): <điền>
 
 Lỗi nào làm recall giảm mạnh nhất, vì sao: <điền>
+
+Nếu làm bonus với dữ liệu thật, thêm phần so sánh ở đây.
 
 Q5b (chỉ trả lời nếu làm Bonus C). Ghi ngưỡng chọn trên seed 0–2, tỉ lệ gắn cờ theo từng lỗi trên seed 3–4 và tỉ lệ báo động giả trên dữ liệu sạch. Lấy số từ `results.json["reliability"]`.
 
@@ -54,7 +58,10 @@ Q5b (chỉ trả lời nếu làm Bonus C). Ghi ngưỡng chọn trên seed 0–
 
 ## 7. Lệch ngoại tham số camera
 
-Tính tay: yaw 2° ở 30 m lệch khoảng 30·tan 2° ≈ <điền> m. Số đo từ `results/extrinsic.csv` (easy): lệch pixel trung vị, IoU 2D, recall/precision hợp nhất ở (0,1 m, 2°) và (0,2 m, 5°): <điền>
+Tính độ lệch khi yaw 2° ở khoảng cách 30 m. Đối chiếu hai cấu hình easy (0,1 m, 2°) và (0,2 m, 5°) trong `results/extrinsic.csv`. Với mỗi cấu hình, ghi lệch pixel trung vị, IoU 2D, recall và precision sau hợp nhất.
+
+- Kết quả tính tay (m): <điền kết quả bằng số>
+- Số đo thực nghiệm: <điền các số lấy từ CSV>
 
 Vì sao tịnh tiến 0,1–0,2 m ít hại hơn quay 2–5°: <điền>
 

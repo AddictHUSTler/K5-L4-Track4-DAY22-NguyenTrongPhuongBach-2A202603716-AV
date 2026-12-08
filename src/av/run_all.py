@@ -1,6 +1,6 @@
 """Day 22 · LiDAR perception lab: run the pipeline, the sweep, the fault test and the viewer helper.
 
-    python run_all.py all                       # defaults, < 2 minutes, writes results.json + results/sweep.csv
+    python run_all.py all                       # required experiments, writes results.json and the required CSVs
     python run_all.py pipeline --seed 0 --setting hard --cluster dbscan
     python run_all.py sweep
     python run_all.py select                    # best F1 on seeds 0-2 from results/sweep.csv, reported on seeds 3-4
@@ -20,6 +20,7 @@ import csv
 import json
 import math
 import os
+from pathlib import Path
 import platform
 import sys
 import time
@@ -543,6 +544,8 @@ def run_reliability(cache, verbose=True, *, write_results=True):
     try:
         reliability_flag({"point_retention": 1.0, "ground_inlier_ratio": 1.0, "fusion_match_rate": 1.0})
     except NotImplementedError:
+        if write_results:
+            Path(RELIABILITY_CSV).unlink(missing_ok=True)
         if verbose:
             print("[reliability] bonus C not implemented -> section marked not_implemented")
         return {"status": "not_implemented"}
@@ -663,7 +666,7 @@ def main(argv=None):
     v = sub.add_parser("viewer", help="write a synthetic sequence for viewer/realdata.html")
     v.add_argument("--seed", type=int, default=0)
     v.add_argument("--setting", choices=SETTINGS, default="easy")
-    sub.add_parser("all", help="pipeline + boxes + failures + faults + sweep (defaults)")
+    sub.add_parser("all", help="run the required experiments and save results")
     a = ap.parse_args(argv)
 
     t0 = time.perf_counter()
@@ -712,7 +715,8 @@ def main(argv=None):
         run_viewer(a.seed, a.setting)
     elif a.cmd == "all":
         res = load_results()
-        res = {k: v for k, v in res.items() if k.startswith("pipeline_")}  # keep optional extra runs
+        # Preserve previously generated optional results. Bonus C runs via its own command.
+        res = {k: v for k, v in res.items() if k.startswith("pipeline_") or k == "reliability"}
         res["pipeline"] = run_pipeline_cmd()
         res["boxes"] = run_box_compare()
         res["failures"] = run_failures_all()
@@ -722,7 +726,6 @@ def main(argv=None):
         res["extrinsic"] = run_extrinsic(cache)
         res["fusion"] = run_fusion(cache)
         res["latency"] = run_latency(cache)
-        res["reliability"] = run_reliability(cache)
         save_results(res)
         print_selection(res["sweep"]["dev_select"])
         print(f"wrote results.json and {os.path.relpath(SWEEP_CSV, ROOT)}")

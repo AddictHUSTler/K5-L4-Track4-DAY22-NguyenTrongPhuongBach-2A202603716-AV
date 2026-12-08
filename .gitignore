@@ -8,16 +8,16 @@ runs/
 *.jpg
 *.jpeg
 *.png
-!guide/assets/av-bev.png
-!guide/assets/avsim-camera.png
-!guide/assets/avsim-data.png
-!guide/assets/avsim-fusion.png
-!guide/assets/avsim-ghost.png
-!guide/assets/avsim-ground.png
-!guide/assets/robot-depth.png
-!guide/assets/robot-lidar.png
-!guide/assets/sim-g1.png
-!guide/assets/sim-panda.png
+!docs/assets/av-bev.png
+!docs/assets/avsim-camera.png
+!docs/assets/avsim-data.png
+!docs/assets/avsim-fusion.png
+!docs/assets/avsim-ghost.png
+!docs/assets/avsim-ground.png
+!docs/assets/robot-depth.png
+!docs/assets/robot-lidar.png
+!docs/assets/sim-g1.png
+!docs/assets/sim-panda.png
 *.webp
 *.gif
 *.bmp
@@ -31,5 +31,5 @@ __pycache__/
 .DS_Store
 
 # committed real RGB-D sample (CC BY 4.0)
-!robot/tum_sample/
-!robot/tum_sample/**
+!src/robot/tum_sample/
+!src/robot/tum_sample/**

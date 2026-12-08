@@ -51,7 +51,7 @@
   <a href="#lshape">L-shape</a><a href="#iou">IoU</a><a href="#cham">Chấm điểm</a><a href="#lam">Các bước</a><a href="#bao-cao">Báo cáo</a><a href="#moi">Công nghệ mới</a>
 </nav>
 
-<p>Trang này giải thích các khái niệm của lab và tóm tắt các bước. Lệnh đầy đủ nằm trong <code>README.md</code>. Mọi lệnh chạy từ bên trong thư mục <code>av/</code>. Dữ liệu mặc định là chuỗi ONCE tổng hợp, không cần tải gì.</p>
+<p>Trang này giải thích các khái niệm của lab và tóm tắt các bước. Lệnh đầy đủ nằm trong <code>README.md</code>. Chạy thí nghiệm và test từ thư mục <code>src/av/</code>. Quay về gốc để nộp bài. Dữ liệu mặc định là chuỗi ONCE tổng hợp, không cần tải gì.</p>
 
 <h2 id="pipeline">1 · Pipeline cổ điển</h2>
 <figure>
@@ -155,8 +155,8 @@
 <div class="note">Trên dữ liệu tổng hợp, cột và tường không có nhãn nên tạo rất nhiều FP <code>clutter</code>. Precision thấp (dưới 0,1) là bình thường. Hãy giải thích nó trong báo cáo thay vì cố làm nó cao lên bằng cách sửa bộ chấm.</div>
 
 <h2 id="lam">8 · Các bước làm bài</h2>
-<h3>Cài đặt (trong <code>av/</code>)</h3>
-<p>Vào thư mục <code>av/</code> một lần từ thư mục gốc. Cài môi trường theo <a href="../README.md#bước-0--cài-đặt-10-phút">README AV</a> cho shell của bạn. Starter có 13 test có sẵn chạy qua và 26 test TODO báo <code>NotImplementedError</code>.</p>
+<h3>Cài đặt (trong <code>src/av/</code>)</h3>
+<p>Vào thư mục <code>src/av/</code> một lần từ thư mục gốc. Cài môi trường theo <a href="../../src/av/README.md#bước-0--cài-đặt-10-phút">README AV</a> cho shell của bạn. Starter có 13 test có sẵn chạy qua và 26 test TODO báo <code>NotImplementedError</code>.</p>
 <h3>Làm TODO và kiểm tra từng phần</h3>
 <pre><code>python -m pytest -q tests/test_todos.py -k todo1
 python -m pytest -q tests/test_todos.py -k todo2</code></pre>
@@ -169,7 +169,8 @@ python run_all.py all
 python run_all.py select</code></pre>
 <p>Nếu muốn xem đám mây điểm, chạy <code>python run_all.py viewer</code>, mở <code>viewer/realdata.html</code> và chọn thư mục mà lệnh in ra.</p>
 <h3>Trước khi nộp</h3>
-<p>Hoàn thành <a href="../report_template.md">báo cáo</a> trước khi chạy checker. Lượt <code>--rerun</code> đo lại 180 cấu hình sweep và các bước tất định khác. Đẩy đủ tệp theo <a href="../SUBMISSION.md">hướng dẫn nộp</a>, rồi gửi URL fork public qua LMS, mục Day 22.</p>
+<p>Q7–Q8 là câu bắt buộc. Lệnh <code>all</code> đã tạo kết quả về ngoại tham số, hợp nhất camera và độ trễ. Ghi riêng phép tính tay trong Q7.</p>
+<p>Chép <a href="../../report/individual/av_template.md">mẫu AV</a> vào <code>report/individual/MSSV_HoTen.md</code> tính từ gốc repo rồi hoàn thành báo cáo. Lượt <code>--rerun</code> đo lại 180 cấu hình sweep. Đẩy đủ tệp theo <a href="../../SUBMISSION.md#av">hướng dẫn nộp</a> và gửi URL fork public qua LMS, mục Day 22.</p>
 <pre><code>python verify.py --rerun</code></pre>
 <div class="note ok">Quy tắc chọn: chỉ dùng seed 0–2 để chọn cấu hình, báo cáo số đo trên seed 3–4. Chọn bằng seed 3–4 mà không nói rõ thì điểm bị giới hạn ở 60.</div>
 
@@ -179,12 +180,12 @@ python run_all.py select</code></pre>
   <li>Ngưỡng mặt đường và khoảng cách gom cụm ảnh hưởng thế nào (sweep)?</li>
   <li>Grid hay DBSCAN: tốc độ và chất lượng?</li>
   <li>L-shape hay AABB: mean IoU ở easy và hard?</li>
-  <li>Lỗi cảm biến nào (hoặc dữ liệu thật) làm recall giảm mạnh nhất?</li>
+  <li>Dùng <code>results.json["faults"]</code> để xác định lỗi làm recall giảm mạnh nhất trên dữ liệu tổng hợp. Nếu làm bonus với dữ liệu thật, bổ sung phần so sánh.</li>
   <li>Đề xuất cấu hình (chọn trên seed 0–2, số đo trên seed 3–4) và một rủi ro còn lại.</li>
   <li>Lệch ngoại tham số camera ảnh hưởng thế nào đến độ lệch pixel và IoU 2D?</li>
   <li>Hợp nhất camera và LiDAR làm precision và recall đổi bao nhiêu trong tầm nhìn camera? Báo thêm độ trễ p50 và p95.</li>
 </ol>
-<p>Xem <a href="../RUBRIC.md">rubric</a> để biết bằng chứng cần ghi. Chỉ trả lời Q5b nếu làm Bonus C.</p>
+<p>Xem <a href="../../RUBRIC.md#av">rubric</a> để biết bằng chứng cần ghi. Chỉ trả lời Q5b nếu làm Bonus C.</p>
 <div class="note">Dữ liệu VinFast thuộc NDA. Không commit file, điểm, nhãn, ảnh hay biểu đồ vẽ từ khung hình VinFast. Chỉ ghi số tổng hợp trong báo cáo.</div>
 
 <h2 id="moi">10 · Công nghệ mới (12/2026)</h2>

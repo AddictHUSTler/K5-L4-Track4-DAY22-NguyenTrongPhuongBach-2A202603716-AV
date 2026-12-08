@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../guide/assets/hero.svg" alt="Nhận thức 3D từ pixel đến box · Track 4 · Day 22" width="100%">
+  <img src="../../docs/assets/hero.svg" alt="Nhận thức 3D từ pixel đến box · Track 4 · Day 22" width="100%">
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
 
 # Day 22 · Nhận thức 3D từ LiDAR · Nhánh xe tự hành (AV)
 
-**K5 L3L4 · Track 4 · Day 22 (08/12/2026) · Bài nộp cá nhân.** Xem [checkpoint](CHECKPOINTS.md), [quy tắc làm bài](RULES.md), [hướng dẫn nộp](SUBMISSION.md) và [rubric](RUBRIC.md).
+**K5 L3L4 · Track 4 · Day 22 (08/12/2026) · Bài nộp cá nhân.** Xem [checkpoint](../../CHECKPOINTS.md#av), [quy tắc làm bài](RULES.md), [hướng dẫn nộp](../../SUBMISSION.md#av) và [rubric](../../RUBRIC.md#av).
 
 Bạn sẽ tự viết các bước chính của một pipeline nhận thức LiDAR cổ điển cho xe tự hành: đổi trục toạ độ, tách mặt đường bằng RANSAC, gom cụm điểm, khớp hộp L-shape, tính IoU hộp xoay và chấm điểm bằng ghép cặp Hungarian. Sau đó bạn quét tham số, thử lỗi cảm biến, chọn cấu hình và viết báo cáo bằng số đo của chính bài.
 
@@ -24,11 +24,11 @@ Bạn sẽ tự viết các bước chính của một pipeline nhận thức Li
 
 Dữ liệu mặc định là chuỗi ONCE tổng hợp có nhãn. Sau khi cài thư viện, bạn chạy được offline. Lệnh `python run_all.py all` có thể mất vài phút trên CPU.
 
-Mở [hướng dẫn trực quan](guide/index.html) trong trình duyệt để xem hình minh hoạ, kể cả khi offline.
+Mở [hướng dẫn trực quan](../../docs/av/index.html) trong trình duyệt để xem hình minh hoạ, kể cả khi offline.
 
 | Chuỗi LiDAR tổng hợp có nhãn | Chiếu điểm LiDAR lên ảnh camera (TODO 7) |
 |---|---|
-| <img src="../guide/assets/avsim-data.png" alt="Trình xem AV-SIM: đám mây điểm, hộp 3D và dải ảnh camera" width="420"> | <img src="../guide/assets/avsim-camera.png" alt="Ảnh camera cam01 có điểm LiDAR và hộp chiếu lên" width="420"> |
+| <img src="../../docs/assets/avsim-data.png" alt="Trình xem AV-SIM: đám mây điểm, hộp 3D và dải ảnh camera" width="420"> | <img src="../../docs/assets/avsim-camera.png" alt="Ảnh camera cam01 có điểm LiDAR và hộp chiếu lên" width="420"> |
 
 Ảnh chụp từ AI20K-AV-SIM (tác giả: anh Mậu Dũng) trên chuỗi tổng hợp kiểu ONCE, cùng loại dữ liệu bạn dùng trong lab.
 
@@ -44,16 +44,16 @@ flowchart LR
 
 > [!IMPORTANT]
 > - Chọn cấu hình trên seed **0–2**, báo số held-out trên seed **3–4**.
-> - Mọi số trong báo cáo lấy từ `results.json` / `results/sweep.csv` do code của bạn sinh ra. Không sửa tay file kết quả, không sửa test hay `verify.py`, không đổi seed hay lưới quét.
+> - Lấy số đo thực nghiệm từ `results.json` và `results/*.csv`. Ghi phép tính tay riêng ở Q7. Giữ nguyên tệp kết quả, test, checker, seed và lưới quét bắt buộc.
 > - **Chỉ đọc VinFast từ đường dẫn ngoài repo khi đã được cấp quyền.** Trong báo cáo chỉ ghi số tổng hợp.
 
 Mã lab được lấy từ AI20K-AV-SIM (tác giả: anh Mậu Dũng), MIT licence. Chi tiết các file lấy về nằm trong [NOTICE](NOTICE).
 
-> Đây là tài liệu hỗ trợ học tập của Track 4: các con số và ngưỡng là khuyến nghị cho buổi lab, không phải yêu cầu đánh giá chính thức của chương trình.
+> Số đo mẫu trong hướng dẫn dùng để tự kiểm. Xem [rubric AV](../../RUBRIC.md#av) để biết cách tính điểm và các trường hợp áp trần điểm.
 
 ## Bước 0 · Cài đặt (10 phút)
 
-Mọi lệnh chạy **từ bên trong thư mục `av/`** (thư mục chứa file README này). Cần Python 3.10 đến 3.13.
+Cài đặt, chạy thí nghiệm và test trong `src/av/` bằng Python 3.10 đến 3.13. Khi nộp, quay về gốc theo [hướng dẫn nộp](../../SUBMISSION.md#về-thư-mục-gốc).
 
 ### Bash trên macOS hoặc Linux
 
@@ -75,7 +75,7 @@ python -m pytest -q tests/test_reference.py
 python -m pytest -q tests/test_todos.py
 ```
 
-Nếu PowerShell chặn `Activate.ps1`, dùng `.\.venv\Scripts\python.exe` thay cho `python`.
+Sau khi tạo `.venv`, nếu PowerShell chặn `Activate.ps1`, chạy các lệnh cài gói và test bằng `.\.venv\Scripts\python.exe`. Ví dụ, để tự kiểm TODO 1, chạy `.\.venv\Scripts\python.exe -m pytest -k todo1`.
 
 ## Trục toạ độ
 
@@ -114,16 +114,16 @@ python -m pytest -q tests/test_todos.py -k todo2
 
 ## Bước 1 · Trục toạ độ và mặt đường (40 phút)
 
-1. Làm TODO 1, chạy `pytest -k todo1`.
+1. Làm TODO 1, chạy `python -m pytest -k todo1`.
 2. Làm TODO 2. Số vòng lặp RANSAC cần để có xác suất `p` lấy được ít nhất một mẫu 3 điểm toàn inlier, khi tỉ lệ inlier là `w`:
 
    N = log(1 − p) / log(1 − w³)
 
    Với w = 0,22 và p = 0,99, công thức cho N ≈ 430. Lab mặc định dùng 300 vòng vì mức này đã đạt trên 60 khung thử, như bảng ở mục [số vòng RANSAC](#ghi-chú-số-vòng-ransac).
-3. `pytest -k todo2` phải PASS.
+3. `python -m pytest -k todo2` phải PASS.
 
 <p align="center">
-  <img src="../guide/assets/avsim-ground.png" alt="AV-SIM: đám mây điểm sau khi bỏ mặt đường" width="80%">
+  <img src="../../docs/assets/avsim-ground.png" alt="AV-SIM: đám mây điểm sau khi bỏ mặt đường" width="80%">
 </p>
 
 Sau khi bỏ mặt đường, chỉ còn điểm của xe, nhà, cột và cây. Ngưỡng RANSAC quá cao sẽ xoá luôn phần thấp của xe (FN `ground`), quá thấp thì mặt đường dốc còn sót lại thành cụm rác.
@@ -154,19 +154,21 @@ Cách đọc phân loại lỗi:
 
 ## Bước 3 · Quét tham số và chọn cấu hình (40 phút)
 
-1. TODO 7 (`project_points`) và TODO 8 (`iou_2d` trong `lidarlab/fusion.py`), rồi chạy cả hai bộ test:
+1. Làm TODO 7 (`project_points`) và TODO 8 (`iou_2d` trong `lidarlab/fusion.py`), rồi chạy các test. Nếu chưa làm Bonus C, pytest báo `skipped` cho test đó.
 
    ```bash
    python -m pytest -q
    ```
 
-2. Chạy toàn bộ thí nghiệm mặc định. Chờ lệnh chạy xong trước khi chuyển sang bước chọn cấu hình.
+2. Chạy các thí nghiệm bắt buộc. Chờ lệnh chạy xong trước khi chuyển sang bước chọn cấu hình.
 
    ```bash
    python run_all.py all
    ```
 
    Lệnh ghi `results.json` (pipeline, so sánh hộp, lỗi theo giai đoạn trên seed 0–4, lỗi cảm biến, tóm tắt sweep) và `results/sweep.csv`. Sweep thử ngưỡng mặt đường {0,08; 0,15; 0,30} m × khoảng cách gom cụm (ô lưới {0,2; 0,3; 0,5} m, `eps` DBSCAN {0,3; 0,5; 0,8} m) trên seed 0–4, mức easy và hard.
+
+   Lệnh cũng tạo `results/extrinsic.csv`, `results/fusion.csv` và mục `latency` trong `results.json` để trả lời Q7–Q8.
 
 3. **Quy tắc chọn cấu hình:** chọn trên seed 0–2 (dev), báo cáo trên seed 3–4 (held-out). Không chọn bằng số đo của seed 3–4.
 
@@ -179,10 +181,12 @@ Cách đọc phân loại lỗi:
 4. Lỗi cảm biến (đã có trong `all`, chạy riêng bằng `python run_all.py faults`): nhiễu Gauss 5/10/20 cm, rơi 25/50/75% điểm, mất một cung 90°.
 
    <p align="center">
-     <img src="../guide/assets/av-bev.png" alt="Hộp L-shape nhìn từ trên xuống: không lỗi và mất 75% điểm" width="100%">
+     <img src="../../docs/assets/av-bev.png" alt="Hộp L-shape nhìn từ trên xuống: không lỗi và mất 75% điểm" width="100%">
    </p>
 
-   Cùng một khung nhìn từ trên xuống (xanh nét đứt: nhãn, đỏ: hộp L-shape). Không lỗi: bắt 9/9 xe. Mất 75% điểm: 0/8, vì cụm còn quá ít điểm và bị bộ lọc kích thước loại. Trên toàn bộ seed của bài chấm mẫu, recall giảm từ 0,833 xuống 0,425.
+   Hai hình nhìn từ trên xuống minh họa tác động của việc mất 75% số điểm LiDAR. Nét đứt xanh là nhãn, nét đỏ là hộp L-shape. Khi cụm còn quá ít điểm, bộ lọc kích thước có thể loại cụm.
+
+   Khi trả lời Q5, lấy recall từ `results.json["faults"]`. Phép đo Q5 giữ cùng tập nhãn cho mọi điều kiện lỗi. Trong lượt chạy mẫu trên toàn bộ seed, recall giảm từ 0,833 xuống 0,425 khi mất 75% số điểm.
 
 5. Tuỳ chọn, so sánh tách mặt đường bằng Patchwork++ (không bắt buộc, không phải TODO):
 
@@ -203,20 +207,20 @@ Lệnh sinh một chuỗi tổng hợp vào `runs/` và in đường dẫn. Mở
 
 ## Câu hỏi báo cáo
 
-Sao chép [`report_template.md`](report_template.md) thành `report.md` trong `av/`. Trả lời Q1–Q8 bằng số đo trong `results.json` và `results/*.csv`. Hiển thị tỉ lệ bằng số thập phân hoặc phần trăm và dùng cùng cách trong mỗi bảng. Phần Bonus để trống nếu không làm. Chỉ trả lời Q5b nếu làm Bonus C.
+Chép [mẫu AV](../../report/individual/av_template.md) vào `report/individual/MSSV_HoTen.md` tính từ gốc repo. Giữ tám tiêu đề đánh số và trả lời Q1–Q8 bằng số đo trong `results.json` và `results/*.csv` của nhánh AV. Ở Q7, giữ hai nhãn trong mẫu và ghi số ngay sau mỗi nhãn. Dùng cùng cách ghi tỉ lệ trong mỗi bảng. Phần Bonus để trống nếu không làm. Chỉ trả lời Q5b nếu làm Bonus C.
 
 1. **Giai đoạn nào gây nhiều lỗi nhất?** Dùng FN theo giai đoạn và FP theo loại (seed 0–4, easy và hard). Vì sao precision thấp dù recall cao?
 2. **Ngưỡng mặt đường và khoảng cách gom cụm ảnh hưởng thế nào?** Dùng sweep. Tham số nào thay đổi kết quả nhiều hơn? Khoảng cách gom cụm nhỏ và lớn gây ra loại lỗi nào?
 3. **Grid hay DBSCAN?** So tốc độ (ms/frame) và chất lượng (P, R, mean IoU) ở cấu hình gần nhau.
 4. **L-shape hay hộp thẳng trục (AABB)?** So mean IoU ở easy và hard. Khi nào L-shape không giúp?
-5. **Cái gì hỏng khi có lỗi cảm biến** (hoặc trên dữ liệu thật nếu làm bonus)? Lỗi nào làm recall giảm mạnh nhất?
+5. **Lỗi cảm biến:** dùng `results.json["faults"]` trên dữ liệu tổng hợp để xác định lỗi làm recall giảm mạnh nhất. Nếu làm bonus với dữ liệu thật, bổ sung phần so sánh.
 6. **Đề xuất cấu hình** chọn theo quy tắc seed 0–2, kèm số đo held-out trên seed 3–4, và **một rủi ro còn lại** khi đưa pipeline này lên xe thật.
 7. **Lệch ngoại tham số camera làm hỏng gì?** Tính tay yaw 2° ở 30 m ≈ 30·tan 2° ≈ 1,05 m, rồi so với lệch pixel và IoU 2D trong `results/extrinsic.csv`. Vì sao quay 2–5° hại hơn tịnh tiến 0,1–0,2 m?
 8. **Hợp nhất camera và LiDAR đổi precision và recall bao nhiêu?** Dùng `results/fusion.csv` cho phạm vi trong tầm nhìn camera và giải thích giả định của camera mô phỏng. Báo độ trễ p50/p95 của grid và DBSCAN từ `results.json`.
 
 Bonus C có thêm **Q5b** về lỗi mà cờ tin cậy phát hiện được và tỉ lệ báo động giả trên dữ liệu sạch.
 
-Chạy `python verify.py` để kiểm nhanh test và các tệp. Trước khi nộp, chạy `python verify.py --rerun` để đo lại các bước tất định, gồm đủ 180 dòng sweep. Lượt này có thể mất vài phút trên CPU. Xem [hướng dẫn nộp](SUBMISSION.md).
+Chạy `python verify.py` để kiểm nhanh test và các tệp. Trước khi nộp, chạy `python verify.py --rerun` để đối chiếu các kết quả tất định, gồm đủ 180 dòng sweep và số đo lỗi cảm biến cho Q5. Lượt này có thể mất vài phút trên CPU. Xem [hướng dẫn nộp](../../SUBMISSION.md#av).
 
 ## Bonus (+10)
 
@@ -233,12 +237,12 @@ Chọn một trong bốn (tối đa +10):
   Kết quả tổng hợp nằm ở `runs/real_summary.json`. Khi dùng VinFast, chỉ đưa số tổng hợp vào báo cáo. Giữ dữ liệu và mọi ảnh hoặc biểu đồ từ khung VinFast ngoài repo.
 
 - **Tiêu chí L-shape khác:** cài thêm tiêu chí `"variance"` hoặc `"area"` cho `fit_lshape` và so mean IoU với `"closeness"` trên cùng các cụm.
-- **Bonus C · cờ tin cậy:** cài `reliability_flag` trong `lidarlab/reliability.py` (NORMAL / DEGRADED / UNRELIABLE từ giữ điểm, tỉ lệ inlier mặt đường, tỉ lệ khớp camera). Sau đó `python run_all.py reliability` chọn ngưỡng trên seed 0–2 và báo tỉ lệ cờ trên seed 3–4. Đây là bộ giám sát heuristic, không phải chứng nhận an toàn.
+- **Bonus C · cờ tin cậy:** cài `reliability_flag` trong `lidarlab/reliability.py` (NORMAL / DEGRADED / UNRELIABLE từ giữ điểm, tỉ lệ inlier mặt đường, tỉ lệ khớp camera). Chạy riêng `python run_all.py reliability` sau `python run_all.py all`. Lệnh này chọn ngưỡng trên seed 0–2, báo tỉ lệ cờ trên seed 3–4 và ghi `results/reliability.csv` cùng mục `reliability` trong `results.json`. Nếu sửa mã ảnh hưởng đến Bonus C, chạy lại lệnh này trước khi nộp. Đây là bộ giám sát heuristic, không phải chứng nhận an toàn.
 - **Bonus D · lưới chiếm dụng:** dùng `lidarlab/occupancy.py` (`occupancy_grid`, ô UNKNOWN / FREE / OCCUPIED) dựng lưới từ khung LiDAR và so ô bị chiếm với hộp nhãn.
 
-## Mở rộng: ngoại tham số, hợp nhất camera và độ trễ
+## Ngoại tham số, hợp nhất camera và độ trễ
 
-`python run_all.py all` chạy cả ba thí nghiệm. Để chạy riêng một thí nghiệm, dùng lệnh tương ứng dưới đây.
+Đây là ba thí nghiệm bắt buộc cho Q7–Q8. Lệnh `python run_all.py all` đã chạy cả ba. Dùng các lệnh dưới đây nếu cần chạy riêng từng thí nghiệm.
 
 ```bash
 python run_all.py extrinsic
@@ -279,7 +283,7 @@ Hai kịch bản dưới đây có trong AI20K-AV-SIM, không thuộc phần ch�
 
 | Hai nhân chứng: ghép hai cảm biến bằng Kalman | Xe ma: camera và LiDAR bất đồng |
 |---|---|
-| <img src="../guide/assets/avsim-fusion.png" alt="AV-SIM: kịch bản Hai nhân chứng, ghép hai cảm biến bằng bộ lọc Kalman" width="420"> | <img src="../guide/assets/avsim-ghost.png" alt="AV-SIM: kịch bản Xe ma, camera thấy ô tô trên biển quảng cáo, LiDAR thấy đường trống" width="420"> |
+| <img src="../../docs/assets/avsim-fusion.png" alt="AV-SIM: kịch bản Hai nhân chứng, ghép hai cảm biến bằng bộ lọc Kalman" width="420"> | <img src="../../docs/assets/avsim-ghost.png" alt="AV-SIM: kịch bản Xe ma, camera thấy ô tô trên biển quảng cáo, LiDAR thấy đường trống" width="420"> |
 | Ghép hai cảm biến cho sai số 0,44 m rms, tốt hơn từng cảm biến riêng (0,72 m và 2,28 m) | Camera thấy ô tô in trên biển quảng cáo, LiDAR chỉ thấy đường trống. Cảm biến nào đúng? |
 
 <details>
@@ -287,16 +291,16 @@ Hai kịch bản dưới đây có trong AI20K-AV-SIM, không thuộc phần ch�
 
 | Triệu chứng | Nguyên nhân | Cách gỡ |
 |---|---|---|
-| `No such file or directory: requirements.txt` | đang ở thư mục gốc repo | `cd av` trước |
+| `No such file or directory: requirements.txt` | đang ở thư mục gốc repo | `cd src/av` trước |
 | PowerShell chặn `Activate.ps1` | chính sách chạy script của Windows | dùng `.\.venv\Scripts\python.exe` thay cho `python` |
 | `pytest: command not found` | chưa kích hoạt venv | `python -m pytest -q` |
 | Test TODO báo `NotImplementedError` | chưa làm TODO | bình thường trên starter; `tests/test_reference.py` vẫn phải PASS |
-| `ModuleNotFoundError: lidarlab` | chạy từ sai thư mục | chạy mọi lệnh trong `av/` |
+| `ModuleNotFoundError: lidarlab` | chạy từ sai thư mục | chạy lệnh test trong `src/av/` |
 | Mặt đường lúc đúng lúc sai giữa các khung | quá ít vòng RANSAC | giữ mặc định 300 vòng (xem "Ghi chú: số vòng RANSAC") |
 | Precision rất thấp dù recall cao | nhiều FP `clutter` trên cột, tường, cây | bình thường với pipeline cổ điển; phân tích trong câu 1 |
 | `--ground patchwork` in `[skip]` | chưa cài Patchwork++ | cài `pypatchworkpp==1.4.1` hoặc bỏ qua |
 | `viewer/realdata.html` không mở được thư mục | trình duyệt không hỗ trợ chọn thư mục | dùng Chrome, Edge hoặc Firefox bản mới |
-| `verify.py` báo không khớp | sửa code nhưng chưa chạy lại | `python verify.py --rerun` |
+| `verify.py --rerun` báo không khớp | tệp kết quả cũ hoặc đã bị sửa | Chạy `python run_all.py all`, cập nhật báo cáo rồi chạy `python verify.py --rerun` |
 
 </details>
 
@@ -316,14 +320,10 @@ run_all.py              pipeline · all · select · faults · extrinsic · fusi
 viewer/realdata.html    xem chuỗi LiDAR trên trình duyệt, đọc file ngay trên máy
 tests/                  test_reference.py (13 test có sẵn) · test_todos.py · test_extensions.py (5 test cho phần mở rộng)
 verify.py               kiểm bài trước khi nộp
-report_template.md      mẫu báo cáo (Q1–Q8)
 ```
 
 ## Nguồn
 
 Mã trong `lidarlab/` và trình xem `viewer/` lấy từ AI20K-AV-SIM (tác giả: anh Mậu Dũng), MIT licence, "Copyright (c) 2026 av-sim contributors". Xem [LICENSE](LICENSE) và [NOTICE](NOTICE).
 
-## Góp ý bài lab (30 giây)
-
-- **L3** mở form, chọn **Track 4** và **L3 · Day22**. [Form góp ý K5](https://docs.google.com/forms/d/e/1FAIpQLSd8Mh7YkGEn-hnaePgbli4KqJ8-rkzCrFOIjr3YyCcrDs1UHA/viewform)
-- **L4** gửi góp ý qua kênh lớp và ghi **L4 · Day22 · Track 4 · 3D Perception**.
+[Góp ý bài lab (30 giây)](https://docs.google.com/forms/d/e/1FAIpQLSd8Mh7YkGEn-hnaePgbli4KqJ8-rkzCrFOIjr3YyCcrDs1UHA/viewform)
